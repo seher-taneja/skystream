@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "icao24": "a1b2c3",
+  "source": "opensky",
+  "lat": 30.1945,
+  "lon": -97.6699,
+  "on_ground": true,
+  "t_position": "2026-12-14T18:03:05Z",
+  "t_received": "2026-12-14T18:03:07.412Z"
+}

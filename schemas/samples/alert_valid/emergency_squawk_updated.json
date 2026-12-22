@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "alert_id": "a1b2c3:emergency_squawk:1765735385",
+  "kind": "emergency_squawk",
+  "severity": "high",
+  "status": "updated",
+  "icao24": "a1b2c3",
+  "callsign": "UAL123",
+  "t_start": "2026-12-14T18:03:05Z",
+  "t_updated": "2026-12-14T18:03:35Z",
+  "t_closed": null,
+  "lat": 30.19,
+  "lon": -97.67,
+  "reason": "Squawk 7700 in two reports in a row"
+}

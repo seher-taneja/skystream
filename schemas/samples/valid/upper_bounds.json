@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "icao24": "a1b2c3",
+  "callsign": "UAL123",
+  "source": "opensky",
+  "position_source": "adsb",
+  "lat": 90,
+  "lon": 180,
+  "alt_baro_ft": 60000,
+  "alt_geo_ft": 60000,
+  "gs_kt": 168.4,
+  "track_deg": 359.9,
+  "vrate_fpm": -750,
+  "on_ground": false,
+  "squawk": "7777",
+  "t_position": "2026-12-14T18:03:05Z",
+  "t_received": "2026-12-14T18:03:07.412Z"
+}

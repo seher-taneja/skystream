@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "alert_id": "a1b2c3:holding:1765735385",
+  "kind": "holding",
+  "severity": "low",
+  "status": "open",
+  "icao24": "a1b2c3",
+  "t_start": "2026-12-14T18:03:05Z",
+  "t_updated": "2026-12-14T18:03:35Z",
+  "reason": "Track turned 360 degrees within 8 minutes near one point"
+}

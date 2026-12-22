@@ -19,7 +19,14 @@
   Terraform, Compose file, Secret scan), 1 minute total. One warning: actions/cache@v4 uses
   Node 20; bumped to v6 (not yet re-run).
 
+- Milestone 1 / Prompt 1a (written 2026-12-22, tests ran in Claude's workspace on Python 3.13):
+  schemas/position.v1.json and alert.v1.json; 9 valid and 20 invalid position samples, 4 valid
+  and 3 invalid alert samples; ingest package: units.py, timestamps.py, schema.py, events.py;
+  ADR-002. 68 pytest tests pass, mypy --strict clean (hypothesis tests not run, see below).
+
 ## Next
+- Seher: `cd ingest && pip install -e ".[dev]" && ruff format . && ruff check . && mypy && pytest`
+  (python 3.14), then commit and push; CI must stay green. Hypothesis and ruff were NOT run by Claude.
 - Seher: commit/push the cache bump; run `terraform init` in infra/terraform and commit
   .terraform.lock.hcl.
 - Seher: commit web/package.json and web/package-lock.json (generated; lint, typecheck, test pass locally).
@@ -27,6 +34,11 @@
 - Then milestone 1 (next prompt).
 
 ## Open questions
+- Milestone 1 contract choices proposed by Claude, not in the design: alert.v1 field list,
+  source and position_source value sets, which fields are required, schema bounds, strict
+  additionalProperties=false. Confirm or change (see ADR-002).
+- Schemas are read from the repo root; packaging them into the server image is for the
+  deployment milestone. Java must also parse timestamps (30 Feb passes the pattern).
 - Gradle wrapper not generated (CI uses pinned Gradle via setup-gradle). Add later.
 - Leftover .gitkeep files in ingest/, api/, web/, infra/terraform/ (could not delete; harmless).
 - GitHub remote not created yet (gh not installed on the Mac).
