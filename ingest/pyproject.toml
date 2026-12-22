@@ -8,6 +8,7 @@ version = "0.0.0"
 description = "SkyStream Python services: collector, db-writer, state-cache, detectors"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+  "httpx==0.29.0",
   "jsonschema==4.26.0",
 ]
 
@@ -41,3 +42,4 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
