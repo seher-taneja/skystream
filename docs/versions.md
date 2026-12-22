@@ -52,6 +52,7 @@ may exist; re-check before the first install. **open** = not yet confirmed (see 
 | actions/setup-node | v7 (7.1.0) | https://github.com/actions/setup-node/releases/latest | stale (Oct) |
 | gradle/actions | v6 (6.4.0) | https://github.com/gradle/actions/releases/latest | stale (Oct) |
 | hashicorp/setup-terraform | v4 (4.0.1) | https://github.com/hashicorp/setup-terraform/releases/latest | stale (Oct) |
+| httpx (runtime, ingest) | 0.29.0 (2026-11-26) | https://pypi.org/project/httpx/ | confirmed; Python 3.14 listed |
 | jsonschema (runtime, ingest) | 4.26.0 (2026-01-07) | https://pypi.org/project/jsonschema/ | stale (Dec 18); Python 3.14 listed |
 | hypothesis (dev, ingest) | 6.177.2 (2026-12-22) | https://pypi.org/project/hypothesis/ | confirmed; Python 3.14 listed |
 | actions/cache | v6 (6.1.0) | https://github.com/actions/cache/releases/latest | confirmed 2026-12-22 (v4 gave a Node 20 deprecation warning) |
@@ -73,6 +74,9 @@ typescript-eslint) are pinned exactly by `web/package-lock.json`, once it is gen
 - **Kafka 4.4.0** is the newest line (two months old). 4.3.2 is the fallback.
 
 ## Open items (check before first use)
+
+0. Python dependencies besides the ones pinned above (anyio and httpx's own dependencies) are
+   not locked: there is no Python lockfile yet. anyio's pytest plugin runs the async tests.
 
 1. (Resolved 2026-12-21) TypeScript 7.0.2 rejected: typescript-eslint 8.77.0 requires
    TypeScript >=4.8.4 <6.1.0, so TypeScript 6.0.3 is pinned. Revisit TypeScript 7 when

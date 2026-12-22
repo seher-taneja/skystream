@@ -22,11 +22,20 @@
 - Milestone 1 / Prompt 1a (written 2026-12-22, tests ran in Claude's workspace on Python 3.13):
   schemas/position.v1.json and alert.v1.json; 9 valid and 20 invalid position samples, 4 valid
   and 3 invalid alert samples; ingest package: units.py, timestamps.py, schema.py, events.py;
-  ADR-002. 68 pytest tests pass, mypy --strict clean (hypothesis tests not run, see below).
+  ADR-002. 68 pytest tests pass, mypy --strict clean.
+  CI run #4 (commit 2818fb1) green: ruff, mypy, pytest incl. Hypothesis on Python 3.14. Milestone 1 DONE.
+
+- Milestone 2 / Prompt 2a written (2026-12-22): geo.py, config.py, clock.py, scheduler.py,
+  http.py + httpx_client.py, sources.py, opensky.py (token, client, row conversion, source);
+  fixtures; ADR-001. 133 tests pass in Claude's workspace (Python 3.13). NOT run by Claude:
+  Hypothesis tests, ruff, the httpx wrapper tests (test_http_client.py), the live OpenSky API.
 
 ## Next
-- Seher: `cd ingest && pip install -e ".[dev]" && ruff format . && ruff check . && mypy && pytest`
-  (python 3.14), then commit and push; CI must stay green. Hypothesis and ruff were NOT run by Claude.
+- Seher: create the OpenSky API client, put OPENSKY_CLIENT_ID / OPENSKY_CLIENT_SECRET in .env
+  (never in chat), then `cd ingest && pip install -e ".[dev]" && ruff format . && ruff check .
+  && mypy && pytest`; commit, push, check CI.
+- Live check (optional, before 2b): run the two curl commands (token, small-box /states/all).
+- Milestone 2b: cleaning, Kafka publishing, metrics, Dockerfile (plan first).
 - Seher: commit/push the cache bump; run `terraform init` in infra/terraform and commit
   .terraform.lock.hcl.
 - Seher: commit web/package.json and web/package-lock.json (generated; lint, typecheck, test pass locally).
@@ -34,6 +43,9 @@
 - Then milestone 1 (next prompt).
 
 ## Open questions
+- OpenSky credit reset time is assumed 00:00 UTC (docs say only "Daily"); verify with the first
+  day of logs and the account page (OPENSKY_CREDIT_RESET_UTC_HOUR).
+- STATES_URL (https://opensky-network.org/api/states/all) not yet confirmed by a live call.
 - Milestone 1 contract choices proposed by Claude, not in the design: alert.v1 field list,
   source and position_source value sets, which fields are required, schema bounds, strict
   additionalProperties=false. Confirm or change (see ADR-002).
