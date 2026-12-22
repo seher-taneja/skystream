@@ -15,7 +15,13 @@
   web, terraform, compose, secrets; trivial scaffolds in ingest/, api/, web/, infra/terraform/.
   Claude could not run ruff, mypy, pytest, Gradle, npm or Terraform (no package network).
 
+- CI run #1 on GitHub (commit 6092d69, 2026-12-22): all six jobs green (Python, Java, Web,
+  Terraform, Compose file, Secret scan), 1 minute total. One warning: actions/cache@v4 uses
+  Node 20; bumped to v6 (not yet re-run).
+
 ## Next
+- Seher: commit/push the cache bump; run `terraform init` in infra/terraform and commit
+  .terraform.lock.hcl.
 - Seher: commit web/package.json and web/package-lock.json (generated; lint, typecheck, test pass locally).
 - Create the GitHub repo, push, and report the CI result (fix whatever fails).
 - Then milestone 1 (next prompt).

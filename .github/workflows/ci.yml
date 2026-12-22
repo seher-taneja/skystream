@@ -84,7 +84,7 @@ jobs:
           terraform_version: "1.17.3"
           terraform_wrapper: false
       - run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .terraform-plugin-cache
           key: terraform-plugins-${{ hashFiles('infra/terraform/**/*.tf') }}
