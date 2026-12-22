@@ -4,12 +4,30 @@
 - Repository folder created, git initialised (no remote yet).
 - CLAUDE.md and docs/design.md (tab 3 "Technical decisions") added.
 - Task 0a: docs/versions.md written (2026-12-21).
+- Task 0b: skeleton (layout from design), .gitignore, .env.example, ADR template,
+  deploy/compose.yaml (Kafka KRaft, Redis, TimescaleDB with health checks, volumes,
+  memory limits), deploy/create-topics.sh, deploy/smoke-test.sh, Makefile.
+  Checked here: shell syntax, YAML parses, memory limits 750/250/900 MB.
+  Verified by Seher on the Mac (2026-12-21): `make up`, `make topics`, `make smoke` all pass:
+  3 services healthy, 3 topics with correct partitions and retention.
+
+- Task 0c written (not yet run on GitHub): .github/workflows/ci.yml with jobs python, java,
+  web, terraform, compose, secrets; trivial scaffolds in ingest/, api/, web/, infra/terraform/.
+  Claude could not run ruff, mypy, pytest, Gradle, npm or Terraform (no package network).
 
 ## Next
-- Task 0b: skeleton and local stack (plan first).
-- Task 0c: CI.
+- Seher: commit web/package.json and web/package-lock.json (generated; lint, typecheck, test pass locally).
+- Create the GitHub repo, push, and report the CI result (fix whatever fails).
+- Then milestone 1 (next prompt).
 
 ## Open questions
-- GitHub remote: gh is not available here; repo must be created and linked (see chat).
-- Open items listed at the bottom of docs/versions.md.
-- Design date mismatch for the Spring Boot 4.2 release (Nov 19 vs Nov 30).
+- Gradle wrapper not generated (CI uses pinned Gradle via setup-gradle). Add later.
+- Leftover .gitkeep files in ingest/, api/, web/, infra/terraform/ (could not delete; harmless).
+- GitHub remote not created yet (gh not installed on the Mac).
+- positions.dlq settings (1 partition, 7 days) are my default, not in the design. Confirm.
+- Resolved by first run: arm64 images, Kafka volume permissions, Timescale starts healthy.
+- Still unchecked: that shared_buffers is really 512MB (run `docker compose -f
+  deploy/compose.yaml exec timescaledb psql -U skystream -c 'SHOW shared_buffers;'`), and
+  amd64 images (needs the server or CI).
+- Other open items at the bottom of docs/versions.md.
+- Design says Spring Boot 4.2 released Nov 19; endoflife.date says Nov 30.

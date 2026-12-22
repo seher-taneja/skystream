@@ -18,11 +18,11 @@ may exist; re-check before the first install. **open** = not yet confirmed (see 
 | Node.js (LTS, Krypton line) | 24.24.0 | 2026-12-07 | https://nodejs.org/en/about/previous-releases | confirmed |
 | React | 19.3.1 | 2026-10-14 | https://endoflife.date/react | confirmed |
 | Vite | 8.3.5 | 2026-10 | https://github.com/vitejs/vite/releases/latest | stale (Oct) |
-| TypeScript | 7.0.2 | 2026-08 | https://github.com/microsoft/TypeScript/releases/latest | stale (Oct); tooling support open |
+| TypeScript | 6.0.3 | 2026 | installed via npm on 2026-12-21; see compatibility notes | confirmed (works with typescript-eslint 8.77.0) |
 | MapLibre GL JS | 6.16.0 | 2026-10-25 | https://github.com/maplibre/maplibre-gl-js/releases/latest | stale (Oct) |
-| Apache Kafka | 4.4.0 | 2026-10-22 | https://kafka.apache.org/community/downloads/ | confirmed; image arm64 open |
+| Apache Kafka | 4.4.0 | 2026-10-22 | https://kafka.apache.org/community/downloads/ | confirmed; image arm64 confirmed, amd64 open |
 | PostgreSQL 18 + TimescaleDB | PG 18.7, TimescaleDB 2.32.3 | PG 2026-11-09 | https://hub.docker.com/r/timescale/timescaledb-ha/tags?name=pg18 and https://endoflife.date/postgresql | confirmed |
-| Redis | 8.12.2 | 2026-12-08 | https://endoflife.date/redis | confirmed; image arm64 open |
+| Redis | 8.12.2 | 2026-12-08 | https://endoflife.date/redis | confirmed; image arm64 confirmed, amd64 open |
 | Testcontainers (Java) | 2.0.5 | 2026-04 | https://github.com/testcontainers/testcontainers-java/releases/latest | stale (Nov) |
 | k6 | 2.3.0 | 2026-09-21 | https://github.com/grafana/k6/releases/latest | stale (Nov) |
 | Terraform | 1.17.3 | 2026-12-02 | https://endoflife.date/terraform | confirmed |
@@ -32,11 +32,36 @@ may exist; re-check before the first install. **open** = not yet confirmed (see 
 
 | Service | Image tag | Multi-arch |
 |---|---|---|
-| TimescaleDB | `timescale/timescaledb-ha:pg18.7-ts2.32.3` | yes, amd64 and arm64 listed on Docker Hub |
-| Kafka | `apache/kafka:4.4.0` | open: not yet confirmed |
-| Redis | `redis:8.12.2` | open: not yet confirmed |
+| TimescaleDB | `timescale/timescaledb-ha:pg18.7-ts2.32.3` | arm64 confirmed on the Mac; amd64 listed on Docker Hub |
+| Kafka | `apache/kafka:4.4.0` | arm64 confirmed (pulled and healthy on an Apple Silicon Mac, 2026-12-21); amd64 open |
+| Redis | `redis:8.12.2` | arm64 confirmed (same run); amd64 open |
+
+## CI tooling (added with task 0c)
+
+| Tool | Pin | Source checked | Status |
+|---|---|---|---|
+| ruff | 0.17.8 (2026-12-17) | https://pypi.org/project/ruff/ | confirmed |
+| mypy | 2.5.0 (2026-12-16) | https://pypi.org/project/mypy/ | stale (Dec 18) |
+| pytest | 9.2.0 (2026-10-27) | https://pypi.org/project/pytest/ | confirmed |
+| JUnit Jupiter / Platform | 6.1.3 | https://repo1.maven.org/maven2/org/junit/jupiter/junit-jupiter/maven-metadata.xml | confirmed (latest GA; 6.2.0-M1 is a milestone) |
+| AssertJ | 3.27.7 | https://repo1.maven.org/maven2/org/assertj/assertj-core/maven-metadata.xml | confirmed (4.0.0-M1 is a milestone) |
+| Gitleaks (Docker image) | v8.30.1 (2026-03-21) | https://github.com/gitleaks/gitleaks/releases/latest | stale (Dec 14) |
+| actions/checkout | v7 (7.0.1) | https://github.com/actions/checkout/releases/latest | stale (Oct) |
+| actions/setup-python | v7 (7.1.0) | https://github.com/actions/setup-python/releases/latest | stale (Oct) |
+| actions/setup-java | v6 (6.1.0) | https://github.com/actions/setup-java/releases/latest | stale (Oct) |
+| actions/setup-node | v7 (7.1.0) | https://github.com/actions/setup-node/releases/latest | stale (Oct) |
+| gradle/actions | v6 (6.4.0) | https://github.com/gradle/actions/releases/latest | stale (Oct) |
+| hashicorp/setup-terraform | v4 (4.0.1) | https://github.com/hashicorp/setup-terraform/releases/latest | stale (Oct) |
+| actions/cache | v4 | not checked (GitHub page blocked) | open: a newer major may exist |
+
+Actions are pinned to a major tag, not a commit SHA. Web tools (vitest, eslint,
+typescript-eslint) are pinned exactly by `web/package-lock.json`, once it is generated.
 
 ## Compatibility notes
+
+- **TypeScript 6.0.3, not 7.0.2.** typescript-eslint 8.77.0 (peer range <6.1.0) does not
+  install with 7.0.2. Web dev tools as installed: eslint 10.17.0, @eslint/js 10.0.1,
+  typescript-eslint 8.77.0, vitest 5.1.2 (exact, in web/package-lock.json).
 
 - **Python 3.14, not 3.15.** Python 3.15.3 is released, but asyncpg 0.32.0 lists Python
   up to 3.14. aiokafka 0.15.0 lists 3.11 to 3.15. Revisit when asyncpg adds 3.15.
@@ -47,9 +72,10 @@ may exist; re-check before the first install. **open** = not yet confirmed (see 
 
 ## Open items (check before first use)
 
-1. TypeScript 7.0.2: confirm that typescript-eslint, Vite and Vitest versions we pick
-   support it. If not, pin the latest 6.x and record why.
-2. Confirm arm64 manifests for `apache/kafka:4.4.0` and `redis:8.12.2`.
+1. (Resolved 2026-12-21) TypeScript 7.0.2 rejected: typescript-eslint 8.77.0 requires
+   TypeScript >=4.8.4 <6.1.0, so TypeScript 6.0.3 is pinned. Revisit TypeScript 7 when
+   typescript-eslint supports it.
+2. Confirm amd64 for all three images on the server (arm64 was confirmed locally).
 3. Re-check the "stale" rows above (newer patches may exist).
 4. Confirm the minimum Gradle version for Spring Boot 4.2.1 and the Temurin Docker tag.
 5. docs/design.md says Spring Boot 4.2 was released on November 19, 2026. endoflife.date

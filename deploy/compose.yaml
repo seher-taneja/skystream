@@ -1,0 +1,81 @@
+# Local development stack: Kafka (KRaft), Redis, TimescaleDB.
+# Run from the repository root:  docker compose -f deploy/compose.yaml up -d
+# Needs a .env file in the repository root (copy .env.example). Secrets are read with
+# env_file, so nothing secret is written in this file.
+name: skystream
+
+services:
+  kafka:
+    image: apache/kafka:4.4.0
+    mem_limit: 750m
+    ports:
+      - "127.0.0.1:9094:9094"   # EXTERNAL listener, for clients on the Mac
+    environment:
+      KAFKA_NODE_ID: "1"
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Three listeners: CONTROLLER (broker's own consensus), INTERNAL (other containers),
+      # EXTERNAL (the Mac). Each advertises an address its clients can actually reach.
+      KAFKA_LISTENERS: CONTROLLER://:9093,INTERNAL://:9092,EXTERNAL://:9094
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:9094
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      # One broker: internal topics cannot be replicated.
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+      # Topics are created by deploy/create-topics.sh, never by accident.
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+  redis:
+    image: redis:8.12.2
+    mem_limit: 250m
+    # maxmemory 192mb with volatile-lru: only keys that have an expiry can be evicted,
+    # so the GEO set and last-seen set (no expiry) are never thrown out.
+    command: ["redis-server", "--maxmemory", "192mb", "--maxmemory-policy", "volatile-lru"]
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  timescaledb:
+    image: timescale/timescaledb-ha:pg18.7-ts2.32.3
+    mem_limit: 900m
+    env_file:
+      - ../.env   # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB
+    command: ["postgres", "-c", "shared_buffers=512MB"]
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - timescale-data:/home/postgres/pgdata
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+
+volumes:
+  kafka-data:
+  redis-data:
+  timescale-data:
