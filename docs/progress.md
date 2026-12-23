@@ -71,7 +71,30 @@
   Claude could not run Docker, psql or dbmate: SQL syntax and TimescaleDB calls are checked
   against the current docs only.
 
+- Milestone 3 / Prompt 3b written (2026-12-23, tests run only in Claude's workspace): db_rows.py,
+  db_writer.py (batching by 1,000 or 500 ms, insert then commit, dead letters, retry with
+  backoff, row-by-row isolation of rejected rows), pg_store.py (asyncpg COPY into a temp table
+  then INSERT ON CONFLICT DO NOTHING, counts new rows), kafka_io.py (consumer with manual commit,
+  dead-letter producer), Prometheus metrics (batch size, insert seconds, rows inserted,
+  duplicates, dead letters, lag), `db-writer` compose service (profiles writer / pipeline,
+  metrics on 127.0.0.1:8001), CI python job now has a TimescaleDB service with migrations,
+  integration test (same 500 events twice -> exactly 500 rows, plus one dead letter),
+  `make explain-track`, ADR-004 (first half). 225 unit tests pass in Claude's workspace.
+  NOT run by Claude: asyncpg, aiokafka consumer groups on Kafka 4.4, the integration test,
+  ruff, mypy with the real libraries, Docker build.
+
+- 3b verified live by Seher (2026-12-23): db-writer caught up on the Kafka backlog (353,251 rows in
+  363 batches of about 1,000, mean insert about 8 ms, consumer lag 0 on all 6 partitions, 0
+  retryable errors, 4,023 duplicates skipped by the unique key). `positions` held 364,296 rows,
+  newest t_received seconds old.
+  `make explain-track` (aircraft a3f085, 30-minute window): ChunkAppend over ONE chunk
+  (_hyper_1_4_chunk), Index Scan using "4_positions_icao24_t_position_key",
+  Index Cond (icao24 = 'a3f085' AND t_position > now() - 30 min), 38 rows,
+  Buffers: shared hit=39, planning 0.181 ms, execution 0.062 ms.
+
 ## Next
+- Seher (3b): run the checks and the integration test (see chat), start the pipeline, replay
+  the recorded file twice, `make explain-track`, save its output in your build log.
 - Seher (3a): `make up` (now also runs migrate), `make migrate-status`, `make schema-check`;
   commit with `git add -A`, push, Claude reads CI.
 - Seher: run the checks, `mkdir -p data/recorded`, restart the collector so it records, leave it
@@ -91,6 +114,10 @@
 - Then milestone 1 (next prompt).
 
 ## Open questions
+- 3b: db-writer gets the whole .env (including OpenSky secrets) through env_file; split the
+  files later if that matters. The 30-minute track query used by `make explain-track` is my
+  own version (tab 4 of the guide was not read): check it matches the design's query.
+- 3b: dead-letter headers and the retry timings (1 s doubling to 30 s) are my defaults.
 - 3a: dbmate image tag ghcr.io/amacneil/dbmate:2.37.0 comes from a release page copy dated
   2026-10-31 (may be stale); confirmed only when `docker compose run migrate` pulls it.
 - 3a: continuous aggregate counts reports, not distinct aircraft (COUNT(DISTINCT) support in

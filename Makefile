@@ -1,6 +1,6 @@
 COMPOSE = docker compose -f deploy/compose.yaml
 
-.PHONY: up down topics smoke logs migrate migrate-status schema-check
+.PHONY: up down topics smoke logs migrate migrate-status schema-check explain-track
 
 up:
 	docker compose -f deploy/compose.yaml up -d
@@ -27,3 +27,7 @@ migrate-status:
 # Check that the running database has the schema the design describes (read-only).
 schema-check:
 	PSQL_CMD='$(COMPOSE) exec -T timescaledb sh -c "psql -qAt -v ON_ERROR_STOP=1 -U \"\$$POSTGRES_USER\" -d \"\$$POSTGRES_DB\""' ./db/check-schema.sh
+
+# EXPLAIN ANALYZE of the 30-minute flight-track query for the busiest recent aircraft.
+explain-track:
+	$(COMPOSE) exec -T timescaledb sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1' < db/explain-track.sql

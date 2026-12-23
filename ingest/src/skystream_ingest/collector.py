@@ -12,7 +12,7 @@ import sys
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Self
+from typing import TYPE_CHECKING, Protocol, Self
 
 from skystream_ingest.cleaning import Cleaner
 from skystream_ingest.clock import Clock, SystemClock
@@ -165,8 +165,12 @@ class Collector:
         )
 
 
-def install_signal_handlers(collector: Collector) -> Callable[[], None]:
-    """SIGTERM (docker stop) and SIGINT (Ctrl-C) ask the collector to finish and exit."""
+class Stoppable(Protocol):
+    def request_stop(self) -> None: ...
+
+
+def install_signal_handlers(collector: Stoppable) -> Callable[[], None]:
+    """SIGTERM (docker stop) and SIGINT (Ctrl-C) ask the service to finish and exit."""
     loop = asyncio.get_running_loop()
     signals = (signal.SIGTERM, signal.SIGINT)
     for sig in signals:

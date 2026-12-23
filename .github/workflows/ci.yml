@@ -26,10 +26,35 @@ jobs:
         image: apache/kafka:4.4.0
         ports:
           - 9092:9092
+      # A real TimescaleDB for the db-writer integration test (test-only login).
+      timescaledb:
+        image: timescale/timescaledb-ha:pg18.7-ts2.32.3
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-test-only
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+      POSTGRES_HOST: localhost
+      POSTGRES_USER: ci
+      POSTGRES_PASSWORD: ci-test-only
+      POSTGRES_DB: ci
     steps:
       - uses: actions/checkout@v7
+      - name: Apply database migrations
+        working-directory: .
+        run: |
+          docker run --rm --network host \
+            -e DATABASE_URL="postgres://ci:ci-test-only@localhost:5432/ci?sslmode=disable" \
+            -v "$PWD/db/migrations:/db/migrations:ro" \
+            ghcr.io/amacneil/dbmate:2.37.0 --no-dump-schema --wait up
       - uses: actions/setup-python@v7
         with:
           python-version: "3.14.11"

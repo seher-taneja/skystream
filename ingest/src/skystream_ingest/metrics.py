@@ -2,7 +2,7 @@
 
 from typing import Protocol
 
-from prometheus_client import CollectorRegistry, Counter, Gauge, generate_latest
+from prometheus_client import CollectorRegistry, Counter, Gauge, Histogram, generate_latest
 
 
 class CollectorMetrics(Protocol):
@@ -89,6 +89,79 @@ class PrometheusMetrics:
 
     def recorder_error(self) -> None:
         self._recorder_errors.inc()
+
+    def render(self) -> bytes:
+        return generate_latest(self._registry)
+
+
+class WriterMetrics(Protocol):
+    """What the db-writer reports (see db_writer.py)."""
+
+    def batch_done(self, size: int, seconds: float, inserted: int, duplicates: int) -> None: ...
+    def dead_lettered(self, reason: str, count: int) -> None: ...
+    def consumer_lag(self, partition: int, records: int) -> None: ...
+    def store_error(self) -> None: ...
+    def poll_succeeded(self, unix_seconds: float) -> None: ...
+
+
+class PrometheusWriterMetrics:
+    def __init__(self, registry: CollectorRegistry) -> None:
+        self._registry = registry
+        p = "skystream_db_writer_"
+        self._batch_size = Histogram(
+            p + "batch_size_records",
+            "Valid events per database batch",
+            buckets=(1, 5, 10, 25, 50, 100, 250, 500, 1000),
+            registry=registry,
+        )
+        self._insert_seconds = Histogram(
+            p + "insert_seconds",
+            "Time to copy and insert one batch",
+            buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5),
+            registry=registry,
+        )
+        self._inserted = Counter(p + "rows_inserted", "New rows stored", registry=registry)
+        self._duplicates = Counter(
+            p + "duplicates_skipped", "Events already in the table", registry=registry
+        )
+        self._dead = Counter(
+            p + "dead_lettered",
+            "Messages sent to the dead-letter topic",
+            ["reason"],
+            registry=registry,
+        )
+        self._lag = Gauge(
+            p + "consumer_lag_records",
+            "Messages not yet consumed",
+            ["partition"],
+            registry=registry,
+        )
+        self._store_errors = Counter(
+            p + "retryable_errors", "Database or Kafka errors that were retried", registry=registry
+        )
+        self._last_poll = Gauge(
+            p + "last_successful_poll_timestamp_seconds",
+            "Unix time of the last batch (or empty poll) that completed",
+            registry=registry,
+        )
+
+    def batch_done(self, size: int, seconds: float, inserted: int, duplicates: int) -> None:
+        self._batch_size.observe(size)
+        self._insert_seconds.observe(seconds)
+        self._inserted.inc(inserted)
+        self._duplicates.inc(duplicates)
+
+    def dead_lettered(self, reason: str, count: int) -> None:
+        self._dead.labels(reason).inc(count)
+
+    def consumer_lag(self, partition: int, records: int) -> None:
+        self._lag.labels(str(partition)).set(records)
+
+    def store_error(self) -> None:
+        self._store_errors.inc()
+
+    def poll_succeeded(self, unix_seconds: float) -> None:
+        self._last_poll.set(unix_seconds)
 
     def render(self) -> bytes:
         return generate_latest(self._registry)

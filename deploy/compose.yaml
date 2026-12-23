@@ -98,10 +98,11 @@ services:
         condition: service_healthy
     restart: "no"
 
-  # Not started by a plain `up`: start it with
+  # Not started by a plain `up`. Start the collector, the db-writer, or both:
   #   docker compose -f deploy/compose.yaml --profile collector up -d collector
+  #   docker compose -f deploy/compose.yaml --profile pipeline up -d --build
   collector:
-    profiles: ["collector"]
+    profiles: ["collector", "pipeline"]
     build:
       context: ..
       dockerfile: ingest/Dockerfile
@@ -121,6 +122,37 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  # Kafka positions.v1 -> TimescaleDB. Waits for the migrations to have succeeded.
+  db-writer:
+    profiles: ["writer", "pipeline"]
+    build:
+      context: ..
+      dockerfile: ingest/Dockerfile
+    command: ["python", "-m", "skystream_ingest.db_writer"]
+    mem_limit: 100m
+    env_file:
+      - ../.env   # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB (never baked into the image)
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      POSTGRES_HOST: timescaledb
+      WRITER_METRICS_HOST: 0.0.0.0   # inside the container; the port below is Mac-only
+    ports:
+      - "127.0.0.1:8001:8001"   # /metrics and /healthz, reachable from the Mac only
+    depends_on:
+      kafka:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/healthz', timeout=3)"]
       interval: 30s
       timeout: 5s
       retries: 3
