@@ -54,6 +54,7 @@ may exist; re-check before the first install. **open** = not yet confirmed (see 
 | hashicorp/setup-terraform | v4 (4.0.1) | https://github.com/hashicorp/setup-terraform/releases/latest | stale (Oct) |
 | httpx (runtime, ingest) | 0.29.0 (2026-11-26) | https://pypi.org/project/httpx/ | confirmed; Python 3.14 listed |
 | prometheus-client (runtime, ingest) | 0.26.0 | https://pypi.org/project/prometheus-client/ | Python 3.14 listed; found by search, not yet installed anywhere (CI will show) |
+| dbmate (migrations) | 2.37.0 (release dated 18 Oct, from a copy retrieved 2026-10-31) | https://github.com/amacneil/dbmate/releases | stale copy; image ghcr.io/amacneil/dbmate:2.37.0 not yet pulled |
 | python Docker image | python:3.14.11-slim | https://hub.docker.com/_/python | tag not verified until first `docker build` |
 | jsonschema (runtime, ingest) | 4.26.0 (2026-01-07) | https://pypi.org/project/jsonschema/ | stale (Dec 18); Python 3.14 listed |
 | hypothesis (dev, ingest) | 6.177.2 (2026-12-22) | https://pypi.org/project/hypothesis/ | confirmed; Python 3.14 listed |

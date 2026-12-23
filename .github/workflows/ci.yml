@@ -85,6 +85,44 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  database:
+    name: Database migrations
+    runs-on: ubuntu-latest
+    # A throwaway TimescaleDB, the same image as the local stack. These values are test-only.
+    services:
+      timescaledb:
+        image: timescale/timescaledb-ha:pg18.7-ts2.32.3
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci-test-only
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://ci:ci-test-only@localhost:5432/ci?sslmode=disable
+      PGPASSWORD: ci-test-only
+    steps:
+      - uses: actions/checkout@v7
+      - name: Apply migrations
+        run: |
+          dbmate() {
+            docker run --rm --network host -e DATABASE_URL \
+              -v "$PWD/db/migrations:/db/migrations:ro" \
+              ghcr.io/amacneil/dbmate:2.37.0 --no-dump-schema --wait "$@"
+          }
+          dbmate up
+          dbmate status
+          # Every migration must also roll back, and apply again afterwards.
+          for i in 1 2 3 4 5; do dbmate rollback; done
+          dbmate up
+      - name: Check the schema
+        run: FULL=1 PSQL_CMD='psql -qAt -v ON_ERROR_STOP=1 -h localhost -U ci -d ci' ./db/check-schema.sh
+
   terraform:
     name: Terraform
     runs-on: ubuntu-latest

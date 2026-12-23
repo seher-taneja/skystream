@@ -62,7 +62,18 @@
   (at speed above 1 apparent motion would trip the 1000 kt jump rule); replay publishes with
   source "replay", fresh t_received, and t_position = now minus the recorded report age.
 
+- Milestone 3 / Prompt 3a written (2026-12-23, NOT run yet): dbmate chosen by Seher. Migrations
+  20261223000001..05 in db/migrations/ (extension, positions hypertable with columnstore and
+  retention policies, alerts, airports and runways, per-minute continuous aggregate), `migrate`
+  one-shot service in deploy/compose.yaml (dbmate 2.37.0), `make migrate`, `make migrate-status`,
+  `make schema-check` (db/check-schema.sh), CI job "Database migrations" (applies, rolls back all,
+  re-applies, checks schema incl. idempotent insert and a compressed chunk), ADR-007.
+  Claude could not run Docker, psql or dbmate: SQL syntax and TimescaleDB calls are checked
+  against the current docs only.
+
 ## Next
+- Seher (3a): `make up` (now also runs migrate), `make migrate-status`, `make schema-check`;
+  commit with `git add -A`, push, Claude reads CI.
 - Seher: run the checks, `mkdir -p data/recorded`, restart the collector so it records, leave it
   about 24 h (Mac awake), then replay a file with `--speed 10` to test.
 - Seher (2b): `cd ingest && pip install -e ".[dev]" && ruff format . && ruff check . && mypy
@@ -80,6 +91,10 @@
 - Then milestone 1 (next prompt).
 
 ## Open questions
+- 3a: dbmate image tag ghcr.io/amacneil/dbmate:2.37.0 comes from a release page copy dated
+  2026-10-31 (may be stale); confirmed only when `docker compose run migrate` pulls it.
+- 3a: continuous aggregate counts reports, not distinct aircraft (COUNT(DISTINCT) support in
+  continuous aggregates unverified). source smallint values and the airports/runways columns are mine.
 - 2b defaults chosen by Claude, not in the design: 3 consecutive jump drops reset the baseline;
   aircraft unseen for 30 min are forgotten; buffer limits 120 s / 30,000 records; collector
   health = a successful poll within 10 min; metrics names skystream_collector_*.

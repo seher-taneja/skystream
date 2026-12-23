@@ -75,6 +75,29 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  # One-shot job: applies the SQL files in db/migrations/ with dbmate, then exits.
+  # Safe to run again: dbmate remembers which migrations it has already applied.
+  migrate:
+    image: ghcr.io/amacneil/dbmate:2.37.0
+    env_file:
+      - ../.env   # POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB (password must be URL-safe)
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        dbmate
+        --url "postgres://$$POSTGRES_USER:$$POSTGRES_PASSWORD@timescaledb:5432/$$POSTGRES_DB?sslmode=disable"
+        --migrations-dir /db/migrations
+        --no-dump-schema
+        --wait
+        up
+    volumes:
+      - ../db/migrations:/db/migrations:ro
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    restart: "no"
+
   # Not started by a plain `up`: start it with
   #   docker compose -f deploy/compose.yaml --profile collector up -d collector
   collector:
