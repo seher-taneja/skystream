@@ -17,6 +17,7 @@ class CollectorMetrics(Protocol):
     def poll_succeeded(self, unix_seconds: float) -> None: ...
     def corrected(self, reason: str, count: int) -> None: ...
     def batch_error(self) -> None: ...
+    def recorder_error(self) -> None: ...
 
 
 class PrometheusMetrics:
@@ -50,6 +51,9 @@ class PrometheusMetrics:
         self._batch_errors = Counter(
             p + "batch_errors", "Batches that hit an unexpected error", registry=registry
         )
+        self._recorder_errors = Counter(
+            p + "recorder_errors", "Batches that could not be written to file", registry=registry
+        )
         self._last_poll = Gauge(
             p + "last_successful_poll_timestamp_seconds",
             "Unix time of the last successful poll",
@@ -82,6 +86,9 @@ class PrometheusMetrics:
 
     def batch_error(self) -> None:
         self._batch_errors.inc()
+
+    def recorder_error(self) -> None:
+        self._recorder_errors.inc()
 
     def render(self) -> bytes:
         return generate_latest(self._registry)

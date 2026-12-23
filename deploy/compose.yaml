@@ -88,8 +88,11 @@ services:
     environment:
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092   # the INTERNAL listener, for containers
       COLLECTOR_METRICS_HOST: 0.0.0.0       # inside the container; the port below is Mac-only
+      RECORD_DIR: /data/recorded            # also write every cleaned event to gzipped files
     ports:
       - "127.0.0.1:8000:8000"   # /metrics and /healthz, reachable from the Mac only
+    volumes:
+      - ../data/recorded:/data/recorded   # recordings land in ./data/recorded (git-ignored)
     depends_on:
       kafka:
         condition: service_healthy

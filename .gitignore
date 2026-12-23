@@ -35,3 +35,6 @@ dist/
 
 # Recorded data for replay (large)
 *.jsonl.gz
+
+# Everything under data/ stays local
+data/

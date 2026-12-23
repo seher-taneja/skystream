@@ -2,6 +2,7 @@ import asyncio
 import os
 import signal
 from collections import Counter
+from pathlib import Path
 
 import pytest
 
@@ -14,6 +15,7 @@ from skystream_ingest.sources import Batch
 from tests.fakes import (
     FakeClock,
     FakeMetrics,
+    FakeRecorder,
     FakeSink,
     FakeSource,
     make_event,
@@ -38,7 +40,9 @@ def batch(
     )
 
 
-def build(source: FakeSource) -> tuple[Collector, FakeSink, FakeMetrics, HealthState]:
+def build(
+    source: FakeSource, recorder: FakeRecorder | None = None
+) -> tuple[Collector, FakeSink, FakeMetrics, HealthState]:
     sink = FakeSink()
     clock = FakeClock()
     metrics = FakeMetrics()
@@ -50,6 +54,7 @@ def build(source: FakeSource) -> tuple[Collector, FakeSink, FakeMetrics, HealthS
         metrics=metrics,
         health=health,
         clock=clock,
+        recorder=recorder,
     )
     return collector, sink, metrics, health
 
@@ -92,6 +97,30 @@ async def test_an_error_while_handling_one_batch_is_counted_and_the_next_batch_s
     await task
     assert metrics.batch_errors_count == 1
     assert "bbbbbb" in sink.delivered_keys()
+
+
+async def test_cleaned_events_are_recorded_and_the_recorder_is_closed_on_shutdown() -> None:
+    recorder = FakeRecorder()
+    source = FakeSource([batch(("aaaaaa", 10), ("aaaaaa", 10), ("bbbbbb", 10))])
+    collector, sink, _, _ = build(source, recorder)
+    task = asyncio.create_task(collector.run())
+    await wait_until(lambda: len(sink.delivered) == 2)
+    collector.request_stop()
+    await task
+    assert recorder.recorded == ["aaaaaa", "bbbbbb"]  # the duplicate was cleaned away first
+    assert recorder.closed
+
+
+async def test_a_recording_failure_is_counted_and_publishing_continues() -> None:
+    recorder = FakeRecorder(fail=True)
+    source = FakeSource([batch(("aaaaaa", 10))])
+    collector, sink, metrics, _ = build(source, recorder)
+    task = asyncio.create_task(collector.run())
+    await wait_until(lambda: len(sink.delivered) == 1)
+    collector.request_stop()
+    await task
+    assert metrics.recorder_errors == 1
+    assert sink.delivered_keys() == ["aaaaaa"]
 
 
 async def test_kafka_down_keeps_the_collector_running_and_counts_the_errors() -> None:
@@ -145,6 +174,12 @@ def test_settings_have_safe_defaults() -> None:
     assert settings.topic == "positions.v1"
     assert settings.metrics_host == "127.0.0.1"  # not exposed beyond this machine by default
     assert settings.metrics_port == 8000
+    assert settings.record_dir is None  # recording is off unless asked for
+
+
+def test_recording_is_switched_on_by_record_dir() -> None:
+    settings = CollectorSettings.from_env({"RECORD_DIR": "/data/recorded"})
+    assert settings.record_dir == Path("/data/recorded")
 
 
 def test_settings_read_the_environment() -> None:

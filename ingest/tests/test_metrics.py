@@ -21,6 +21,7 @@ def test_counters_gauges_and_labels_appear_in_the_prometheus_text() -> None:
     metrics.poll_succeeded(1765735385.0)
     metrics.corrected("callsign_discarded", 4)
     metrics.batch_error()
+    metrics.recorder_error()
     text = render(metrics)
     assert 'skystream_collector_reports_published_total{source="opensky"} 5.0' in text
     assert 'skystream_collector_reports_dropped_total{reason="position_jump"} 2.0' in text
@@ -31,6 +32,7 @@ def test_counters_gauges_and_labels_appear_in_the_prometheus_text() -> None:
     assert "skystream_collector_kafka_send_errors_total 3.0" in text
     assert 'skystream_collector_reports_corrected_total{reason="callsign_discarded"} 4.0' in text
     assert "skystream_collector_batch_errors_total 1.0" in text
+    assert "skystream_collector_recorder_errors_total 1.0" in text
     assert "skystream_collector_last_successful_poll_timestamp_seconds 1.765735385e+09" in text
 
 

@@ -54,7 +54,17 @@
   unexpected error while handling a batch is logged, counted (skystream_collector_batch_errors_total)
   and skipped, so the service keeps running. 180 tests pass in Claude's workspace.
 
+- Milestone 2 / Prompt 2c written (2026-12-23): recorded.py (tolerant reader), recorder.py
+  (hourly gzipped JSON lines positions-YYYY-MM-DDTHH.jsonl.gz, appended and flushed per batch),
+  replay.py (ReplaySource + CLI `python -m skystream_ingest.replay --speed N files...`),
+  RECORD_DIR setting, recorder_errors metric, compose mount ./data/recorded. 199 tests pass in
+  Claude's workspace. Choices (mine): events recorded after cleaning; replay does not clean again
+  (at speed above 1 apparent motion would trip the 1000 kt jump rule); replay publishes with
+  source "replay", fresh t_received, and t_position = now minus the recorded report age.
+
 ## Next
+- Seher: run the checks, `mkdir -p data/recorded`, restart the collector so it records, leave it
+  about 24 h (Mac awake), then replay a file with `--speed 10` to test.
 - Seher (2b): `cd ingest && pip install -e ".[dev]" && ruff format . && ruff check . && mypy
   && pytest`; then `make up`, `KAFKA_BOOTSTRAP_SERVERS=localhost:9094 pytest
   tests/test_kafka_integration.py`; `git add -A`, commit, push; Claude checks CI.

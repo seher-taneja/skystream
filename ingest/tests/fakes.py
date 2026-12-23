@@ -170,6 +170,7 @@ class FakeMetrics:
     last_success_calls: int = 0
     corrected_by_reason: Counter[str] = field(default_factory=Counter)
     batch_errors_count: int = 0
+    recorder_errors: int = 0
 
     def published(self, source: str, count: int) -> None:
         self.published_by_source[source] += count
@@ -197,6 +198,24 @@ class FakeMetrics:
 
     def batch_error(self) -> None:
         self.batch_errors_count += 1
+
+    def recorder_error(self) -> None:
+        self.recorder_errors += 1
+
+
+class FakeRecorder:
+    def __init__(self, fail: bool = False) -> None:
+        self.recorded: list[str] = []
+        self.closed = False
+        self._fail = fail
+
+    def record(self, events: Sequence[PositionEvent]) -> None:
+        if self._fail:
+            raise OSError("disk full")
+        self.recorded.extend(e.icao24 for e in events)
+
+    def close(self) -> None:
+        self.closed = True
 
 
 class FakeSource:
