@@ -165,3 +165,86 @@ class PrometheusWriterMetrics:
 
     def render(self) -> bytes:
         return generate_latest(self._registry)
+
+
+class PrometheusStateMetrics:
+    """Metrics of the state-cache service (see state_cache.py)."""
+
+    def __init__(self, registry: CollectorRegistry) -> None:
+        self._registry = registry
+        p = "skystream_state_cache_"
+        self._applied = Counter(
+            p + "reports_applied", "Reports that became the live state", registry=registry
+        )
+        self._ignored_older = Counter(
+            p + "reports_ignored_older",
+            "Reports not newer than the stored one",
+            registry=registry,
+        )
+        self._ignored_too_old = Counter(
+            p + "reports_ignored_too_old",
+            "Reports older than the hash expiry, skipped before reaching Redis",
+            registry=registry,
+        )
+        self._invalid = Counter(
+            p + "messages_invalid", "Unusable messages, by reason", ["reason"], registry=registry
+        )
+        self._batch_seconds = Histogram(
+            p + "batch_seconds",
+            "Time to decode and apply one batch",
+            buckets=(0.001, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5),
+            registry=registry,
+        )
+        self._tracked = Gauge(
+            p + "aircraft_tracked", "Aircraft in the last-seen set", registry=registry
+        )
+        self._removed = Counter(
+            p + "aircraft_removed", "Aircraft removed by the cleanup task", registry=registry
+        )
+        self._lag = Gauge(
+            p + "consumer_lag_records",
+            "Messages not yet consumed",
+            ["partition"],
+            registry=registry,
+        )
+        self._errors = Counter(
+            p + "retryable_errors", "Redis errors that were retried", registry=registry
+        )
+        self._last_poll = Gauge(
+            p + "last_successful_poll_timestamp_seconds",
+            "Unix time of the last batch (or empty poll) that completed",
+            registry=registry,
+        )
+
+    def applied(self, count: int) -> None:
+        self._applied.inc(count)
+
+    def ignored_older(self, count: int) -> None:
+        self._ignored_older.inc(count)
+
+    def ignored_too_old(self, count: int) -> None:
+        self._ignored_too_old.inc(count)
+
+    def invalid(self, reason: str, count: int) -> None:
+        self._invalid.labels(reason).inc(count)
+
+    def batch_seconds(self, seconds: float) -> None:
+        self._batch_seconds.observe(seconds)
+
+    def tracked(self, count: int) -> None:
+        self._tracked.set(count)
+
+    def removed(self, count: int) -> None:
+        self._removed.inc(count)
+
+    def consumer_lag(self, partition: int, records: int) -> None:
+        self._lag.labels(str(partition)).set(records)
+
+    def store_error(self) -> None:
+        self._errors.inc()
+
+    def poll_succeeded(self, unix_seconds: float) -> None:
+        self._last_poll.set(unix_seconds)
+
+    def render(self) -> bytes:
+        return generate_latest(self._registry)

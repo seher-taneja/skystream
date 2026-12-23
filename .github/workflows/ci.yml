@@ -40,8 +40,19 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
+      # A real Redis for the state-cache tests (the Lua scripts must run on the real thing).
+      redis:
+        image: redis:8.12.2
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
     env:
       KAFKA_BOOTSTRAP_SERVERS: localhost:9092
+      REDIS_HOST: localhost
       POSTGRES_HOST: localhost
       POSTGRES_USER: ci
       POSTGRES_PASSWORD: ci-test-only

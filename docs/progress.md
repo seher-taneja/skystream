@@ -92,7 +92,20 @@
   Index Cond (icao24 = 'a3f085' AND t_position > now() - 30 min), 38 rows,
   Buffers: shared hit=39, planning 0.181 ms, execution 0.062 ms.
 
+- Milestone 4 / Prompt 4a written (2026-12-23, tests run only in Claude's workspace):
+  redis_scripts.py (two Lua scripts: apply-if-newer and cleanup; both also tried by hand on a
+  real redis-server 7.0 in Claude's workspace), retry.py, state_cache.py (decode, apply, then
+  commit; cleanup task every 30 s; Redis outage retried), redis_store.py (redis-py asyncio,
+  pipelined EVALSHA, reloads scripts after SCRIPT FLUSH), PrometheusStateMetrics (port 8002),
+  `state-cache` compose service (profiles state / pipeline), Redis service container in CI,
+  tests (fake store; real Redis, skipped unless REDIS_HOST is set), ADR-008 (first half).
+  242 tests pass in Claude's workspace. NOT run by Claude: redis-py, aiokafka, prometheus-client,
+  ruff, mypy with real libraries, Docker build, the real-Redis tests in CI.
+
 ## Next
+- Seher (4a): `cd ingest && pip install -e ".[dev]" && ruff check --fix . && ruff format . &&
+  mypy && pytest` (also with `REDIS_HOST=localhost`), start the service, run the GEOSEARCH and
+  metrics checks (see chat), `git add -A && git status`, commit, push; Claude reads CI.
 - Seher (3b): run the checks and the integration test (see chat), start the pipeline, replay
   the recorded file twice, `make explain-track`, save its output in your build log.
 - Seher (3a): `make up` (now also runs migrate), `make migrate-status`, `make schema-check`;
@@ -114,6 +127,11 @@
 - Then milestone 1 (next prompt).
 
 ## Open questions
+- 4a defaults chosen by Claude, not in the design: newest event time wins (equal = duplicate);
+  reports older than the 6-minute expiry are skipped; the hash is replaced on each update except
+  that the callsign is kept when a newer report has none; invalid messages are skipped and counted,
+  not dead-lettered; a new consumer group starts at `latest`; Redis has no password (local only);
+  cleanup every 30 s. redis-py 8.1.0 comes from a possibly stale page copy (see versions.md).
 - 3b: db-writer gets the whole .env (including OpenSky secrets) through env_file; split the
   files later if that matters. The 30-minute track query used by `make explain-track` is my
   own version (tab 4 of the guide was not read): check it matches the design's query.

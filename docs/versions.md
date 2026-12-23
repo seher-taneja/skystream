@@ -12,6 +12,7 @@ may exist; re-check before the first install. **open** = not yet confirmed (see 
 | Python | 3.14.11 | 2026-12-08 | https://www.python.org/downloads/ | confirmed |
 | aiokafka | 0.15.0 | 2026-10-28 | https://pypi.org/project/aiokafka/ | confirmed |
 | asyncpg | 0.32.0 | 2026-10-06 | https://pypi.org/project/asyncpg/ | confirmed |
+| redis-py (`redis`) | 8.1.0 | 2026-11-21 | https://pypi.org/project/redis/ | read from a possibly stale page copy; Python 3.14 listed; confirm at first install |
 | Java (Eclipse Temurin 25 LTS) | 25.0.5.1+2 | 2026-11-18 | https://endoflife.date/eclipse-temurin | confirmed; Docker tag not checked |
 | Spring Boot | 4.2.1 | 2026-12-17 | https://endoflife.date/spring-boot | confirmed |
 | Gradle | 9.9.4 | 2026-12-10 | https://endoflife.date/gradle | confirmed; Boot 4.2 minimum Gradle not checked |

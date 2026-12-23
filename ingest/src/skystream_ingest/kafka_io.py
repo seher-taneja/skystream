@@ -17,10 +17,13 @@ STOP_TIMEOUT_S = 10.0
 class AiokafkaSource:
     """A consumer-group member that commits offsets only when told to."""
 
-    def __init__(self, bootstrap_servers: str, topic: str, group_id: str) -> None:
+    def __init__(
+        self, bootstrap_servers: str, topic: str, group_id: str, start_from: str = "earliest"
+    ) -> None:
         self._bootstrap_servers = bootstrap_servers
         self._topic = topic
         self._group_id = group_id
+        self._start_from = start_from  # where a brand-new group starts: earliest or latest
         self._consumer: AIOKafkaConsumer | None = None
 
     async def _ensure_started(self) -> AIOKafkaConsumer:
@@ -30,7 +33,7 @@ class AiokafkaSource:
                 bootstrap_servers=self._bootstrap_servers,
                 group_id=self._group_id,
                 enable_auto_commit=False,  # we commit after the database insert, never before
-                auto_offset_reset="earliest",
+                auto_offset_reset=self._start_from,
             )
             await consumer.start()
             self._consumer = consumer
