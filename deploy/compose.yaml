@@ -75,6 +75,32 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  # Not started by a plain `up`: start it with
+  #   docker compose -f deploy/compose.yaml --profile collector up -d collector
+  collector:
+    profiles: ["collector"]
+    build:
+      context: ..
+      dockerfile: ingest/Dockerfile
+    mem_limit: 100m
+    env_file:
+      - ../.env   # OPENSKY_CLIENT_ID / OPENSKY_CLIENT_SECRET (never baked into the image)
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092   # the INTERNAL listener, for containers
+      COLLECTOR_METRICS_HOST: 0.0.0.0       # inside the container; the port below is Mac-only
+    ports:
+      - "127.0.0.1:8000:8000"   # /metrics and /healthz, reachable from the Mac only
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
 volumes:
   kafka-data:
   redis-data:

@@ -1,7 +1,7 @@
 """What every source adapter (OpenSky, home receiver, recorded files) provides."""
 
 from collections.abc import AsyncIterator, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from skystream_ingest.events import PositionEvent
@@ -16,6 +16,7 @@ class Batch:
     events: list[PositionEvent]
     dropped: Mapping[str, int]
     credits_remaining: int | None = None
+    corrected: Mapping[str, int] = field(default_factory=dict)  # kept, but with a field fixed
 
 
 class SourceAdapter(Protocol):

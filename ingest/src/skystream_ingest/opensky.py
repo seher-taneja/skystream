@@ -4,8 +4,9 @@ Official reference: https://openskynetwork.github.io/opensky-api/rest.html
 """
 
 import logging
+import re
 from collections import Counter
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -77,7 +78,23 @@ def _text(value: Any) -> str | None:
     return value
 
 
-def _event_from_row(row: object, t_received: datetime) -> PositionEvent:
+CALLSIGN = re.compile(r"[A-Z0-9]{1,8}")
+
+
+def _clean_callsign(raw: str | None) -> tuple[str | None, bool]:
+    """Strip and upper-case. A callsign the contract cannot hold becomes missing, not a drop.
+
+    Returns (callsign, discarded). Positions matter more than a malformed label.
+    """
+    cleaned = (raw or "").strip().upper()
+    if not cleaned:
+        return None, False
+    if CALLSIGN.fullmatch(cleaned):
+        return cleaned, False
+    return None, True
+
+
+def _event_from_row(row: object, t_received: datetime) -> tuple[PositionEvent, bool]:
     if not isinstance(row, list) or len(row) < MIN_ROW_LENGTH:
         raise _Drop("malformed_row")
     icao24 = _text(row[0])
@@ -98,11 +115,12 @@ def _event_from_row(row: object, t_received: datetime) -> PositionEvent:
     except ValueError, OverflowError, OSError:
         raise _Drop("malformed_row") from None
 
+    clean_callsign, callsign_discarded = _clean_callsign(callsign)
     position_source = None if source_code is None else POSITION_SOURCES.get(int(source_code))
     data = {
         "schema_version": 1,
         "icao24": icao24.strip().lower(),
-        "callsign": (callsign or "").strip().upper() or None,
+        "callsign": clean_callsign,
         "source": "opensky",
         "position_source": position_source,
         "lat": lat,
@@ -118,7 +136,7 @@ def _event_from_row(row: object, t_received: datetime) -> PositionEvent:
         "t_received": format_utc(t_received),
     }
     try:
-        return PositionEvent.from_dict(data)
+        return PositionEvent.from_dict(data), callsign_discarded
     except ContractError as error:
         raise _Drop(f"invalid_{error.violations[0].field}") from None
 
@@ -127,6 +145,7 @@ def _event_from_row(row: object, t_received: datetime) -> PositionEvent:
 class ParseResult:
     events: list[PositionEvent]
     dropped: Counter[str]
+    corrected: Counter[str] = field(default_factory=Counter)
 
 
 def parse_states(body: Any, t_received: datetime) -> ParseResult:
@@ -134,12 +153,17 @@ def parse_states(body: Any, t_received: datetime) -> ParseResult:
     rows = body.get("states") if isinstance(body, dict) else None
     events: list[PositionEvent] = []
     dropped: Counter[str] = Counter()
+    corrected: Counter[str] = Counter()
     for row in rows or []:
         try:
-            events.append(_event_from_row(row, t_received))
+            event, callsign_discarded = _event_from_row(row, t_received)
         except _Drop as drop:
             dropped[str(drop)] += 1
-    return ParseResult(events, dropped)
+            continue
+        events.append(event)
+        if callsign_discarded:
+            corrected["callsign_discarded"] += 1
+    return ParseResult(events, dropped, corrected)
 
 
 # ---------------------------------------------------------------- HTTP client
@@ -190,6 +214,7 @@ class FetchResult:
     events: list[PositionEvent]
     dropped: Counter[str] = field(default_factory=Counter)
     remaining: int | None = None
+    corrected: Counter[str] = field(default_factory=Counter)
 
 
 def _int_header(response: HttpResponse, name: str) -> int | None:
@@ -237,7 +262,7 @@ class OpenSkyClient:
             raise OpenSkyTransientError("reply was not a JSON object")
         parsed = parse_states(response.body, self._clock.utcnow())
         remaining = _int_header(response, "x-rate-limit-remaining")
-        return FetchResult(parsed.events, parsed.dropped, remaining)
+        return FetchResult(parsed.events, parsed.dropped, remaining, parsed.corrected)
 
 
 # ---------------------------------------------------------------- the source
@@ -248,11 +273,23 @@ class OpenSkySource:
 
     name = "opensky"
 
-    def __init__(self, client: OpenSkyClient, config: OpenSkyConfig, clock: Clock) -> None:
+    def __init__(
+        self,
+        client: OpenSkyClient,
+        config: OpenSkyConfig,
+        clock: Clock,
+        observer: Callable[[str, str], None] | None = None,
+    ) -> None:
         self._client = client
         self._config = config
         self._clock = clock
+        self._observer = observer  # called as observer(tier_name, outcome) after every poll
         self.outcomes: Counter[str] = Counter()
+
+    def _record(self, tier: str, outcome: str) -> None:
+        self.outcomes[outcome] += 1
+        if self._observer is not None:
+            self._observer(tier, outcome)
 
     def _scheduler(self) -> BudgetScheduler:
         return BudgetScheduler(
@@ -280,26 +317,33 @@ class OpenSkySource:
             try:
                 result = await self._client.fetch_states(tier.bbox)
             except OpenSkyRateLimited as error:
-                self.outcomes["rate_limited"] += 1
+                self._record(tier.name, "rate_limited")
                 log.warning("opensky rate limited; pausing %.0f s", error.retry_after_s)
                 scheduler.on_rate_limited(now=now, retry_after_s=error.retry_after_s)
                 continue
             except OpenSkyAuthError as error:
-                self.outcomes["auth_error"] += 1
+                self._record(tier.name, "auth_error")
                 log.error("opensky authentication failed: %s", error)
                 scheduler.on_auth_failure(now=now)
                 continue
             except OpenSkyTransientError as error:
-                self.outcomes["transient_error"] += 1
+                self._record(tier.name, "transient_error")
                 log.warning("opensky request failed, will back off: %s", error)
                 scheduler.on_failure(now=now)
                 continue
             except OpenSkyError as error:
-                self.outcomes["error"] += 1
+                self._record(tier.name, "error")
                 log.error("opensky request rejected: %s", error)
                 scheduler.on_failure(now=now)
                 continue
-            self.outcomes["ok"] += 1
+            except Exception:
+                # A bug or an environment problem must not end the service: log the full
+                # traceback, back off like any other failure, and try again.
+                self._record(tier.name, "unexpected_error")
+                log.exception("unexpected error while polling opensky; will retry")
+                scheduler.on_failure(now=now)
+                continue
+            self._record(tier.name, "ok")
             scheduler.on_success(
                 tier,
                 now=now,
@@ -313,5 +357,6 @@ class OpenSkySource:
                 tier=tier.name,
                 events=result.events,
                 dropped=dict(result.dropped),
+                corrected=dict(result.corrected),
                 credits_remaining=result.remaining,
             )

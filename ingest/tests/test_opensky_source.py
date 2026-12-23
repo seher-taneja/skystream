@@ -1,21 +1,25 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 
 import pytest
+from pytest import MonkeyPatch
 
 from skystream_ingest.config import OpenSkyConfig
-from skystream_ingest.opensky import OpenSkyClient, OpenSkySource
+from skystream_ingest.geo import BoundingBox
+from skystream_ingest.opensky import FetchResult, OpenSkyClient, OpenSkySource
 from skystream_ingest.sources import Batch
 from tests.fakes import FakeClock, FakeHttp, fixture, ok, status, transport_error
 
 pytestmark = pytest.mark.anyio
 
 
-def build() -> tuple[OpenSkySource, FakeHttp, FakeClock]:
+def build(
+    observer: Callable[[str, str], None] | None = None,
+) -> tuple[OpenSkySource, FakeHttp, FakeClock]:
     http = FakeHttp()
     clock = FakeClock()
     http.script("openid-connect/token", [ok(fixture("token.json"))], repeat_last=True)
     config = OpenSkyConfig(client_id="id", client_secret="fake")
-    source = OpenSkySource(OpenSkyClient(http, config, clock), config, clock)
+    source = OpenSkySource(OpenSkyClient(http, config, clock), config, clock, observer=observer)
     return source, http, clock
 
 
@@ -133,3 +137,46 @@ async def test_low_credits_slow_the_next_request_down() -> None:
     seen = await take(source, 3, clock)
     gaps = [b - a for (_, a), (_, b) in zip(seen, seen[1:], strict=False)]
     assert gaps[1] > 60.0 * 3  # the focus tier waits much longer than its normal 60 s
+
+
+async def test_the_observer_hears_every_outcome_including_failures() -> None:
+    heard: list[tuple[str, str]] = []
+    source, http, clock = build(observer=lambda tier, outcome: heard.append((tier, outcome)))
+    http.script(
+        "states/all",
+        [
+            status(429, x_rate_limit_retry_after_seconds="10"),
+            ok(fixture("states_empty.json")),
+            status(503),
+            ok(fixture("states_empty.json")),
+        ],
+    )
+    await take(source, 2, clock)
+    assert heard == [
+        ("world", "rate_limited"),
+        ("world", "ok"),
+        ("focus", "transient_error"),
+        ("focus", "ok"),
+    ]
+
+
+async def test_an_unexpected_error_is_logged_and_retried_instead_of_ending_the_source(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    heard: list[tuple[str, str]] = []
+    source, http, clock = build(observer=lambda tier, outcome: heard.append((tier, outcome)))
+    http.script("states/all", [ok(fixture("states_empty.json"))], repeat_last=True)
+    real = source._client.fetch_states
+    calls = 0
+
+    async def flaky(bbox: BoundingBox | None) -> FetchResult:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            raise PermissionError("cannot read the schema file")
+        return await real(bbox)
+
+    monkeypatch.setattr(source._client, "fetch_states", flaky)
+    seen = await take(source, 1, clock)
+    assert heard == [("world", "unexpected_error"), ("world", "ok")]
+    assert seen[0][1] >= 5.0  # it waited out the back-off before trying again

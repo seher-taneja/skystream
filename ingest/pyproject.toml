@@ -8,8 +8,10 @@ version = "0.0.0"
 description = "SkyStream Python services: collector, db-writer, state-cache, detectors"
 requires-python = ">=3.14,<3.15"
 dependencies = [
+  "aiokafka==0.15.0",
   "httpx==0.29.0",
   "jsonschema==4.26.0",
+  "prometheus-client==0.26.0",
 ]
 
 [project.optional-dependencies]
@@ -36,8 +38,8 @@ strict = true
 files = ["src", "tests"]
 
 [[tool.mypy.overrides]]
-# jsonschema ships no type information; its stubs are a separate package we do not use.
-module = ["jsonschema", "jsonschema.*"]
+# jsonschema and aiokafka ship no usable type information (treated as Any).
+module = ["jsonschema", "jsonschema.*", "aiokafka", "aiokafka.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

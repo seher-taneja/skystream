@@ -80,3 +80,36 @@ def test_null_states_means_no_aircraft_not_an_error() -> None:
 
 def test_a_body_without_a_states_list_is_treated_as_empty() -> None:
     assert parse_states({"time": 1}, RECEIVED).events == []
+
+
+def body_with_callsign(callsign: str | None) -> dict[str, object]:
+    """The first good row of the fixture, with its callsign replaced."""
+    good = fixture("states_world.json")["states"][0]
+    row = list(good)
+    row[1] = callsign
+    return {"time": 1, "states": [row]}
+
+
+def test_a_callsign_with_odd_characters_is_discarded_but_the_position_is_kept() -> None:
+    result = parse_states(body_with_callsign("AB-12 !"), RECEIVED)
+    assert [e.to_dict()["callsign"] for e in result.events] == [None]
+    assert dict(result.dropped) == {}
+    assert dict(result.corrected) == {"callsign_discarded": 1}
+
+
+def test_a_callsign_longer_than_eight_characters_is_discarded_too() -> None:
+    result = parse_states(body_with_callsign("ABCDEFGHI"), RECEIVED)
+    assert len(result.events) == 1
+    assert dict(result.corrected) == {"callsign_discarded": 1}
+
+
+def test_a_good_callsign_is_stripped_upper_cased_and_not_counted_as_corrected() -> None:
+    result = parse_states(body_with_callsign(" ual123 "), RECEIVED)
+    assert result.events[0].to_dict()["callsign"] == "UAL123"
+    assert dict(result.corrected) == {}
+
+
+def test_empty_callsigns_are_missing_not_corrected() -> None:
+    result = parse_states(body_with_callsign("   "), RECEIVED)
+    assert result.events[0].to_dict()["callsign"] is None
+    assert dict(result.corrected) == {}

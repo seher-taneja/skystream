@@ -53,6 +53,8 @@ may exist; re-check before the first install. **open** = not yet confirmed (see 
 | gradle/actions | v6 (6.4.0) | https://github.com/gradle/actions/releases/latest | stale (Oct) |
 | hashicorp/setup-terraform | v4 (4.0.1) | https://github.com/hashicorp/setup-terraform/releases/latest | stale (Oct) |
 | httpx (runtime, ingest) | 0.29.0 (2026-11-26) | https://pypi.org/project/httpx/ | confirmed; Python 3.14 listed |
+| prometheus-client (runtime, ingest) | 0.26.0 | https://pypi.org/project/prometheus-client/ | Python 3.14 listed; found by search, not yet installed anywhere (CI will show) |
+| python Docker image | python:3.14.11-slim | https://hub.docker.com/_/python | tag not verified until first `docker build` |
 | jsonschema (runtime, ingest) | 4.26.0 (2026-01-07) | https://pypi.org/project/jsonschema/ | stale (Dec 18); Python 3.14 listed |
 | hypothesis (dev, ingest) | 6.177.2 (2026-12-22) | https://pypi.org/project/hypothesis/ | confirmed; Python 3.14 listed |
 | actions/cache | v6 (6.1.0) | https://github.com/actions/cache/releases/latest | confirmed 2026-12-22 (v4 gave a Node 20 deprecation warning) |

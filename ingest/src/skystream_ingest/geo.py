@@ -1,5 +1,6 @@
 """Bounding boxes and what OpenSky charges for them."""
 
+import math
 from dataclasses import dataclass
 
 
@@ -45,3 +46,15 @@ class BoundingBox:
 
 # A whole-world request has no box and always costs 4 credits.
 WORLD_CREDIT_COST = 4
+
+
+EARTH_RADIUS_NM = 3440.065  # mean Earth radius in nautical miles
+
+
+def haversine_nm(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Great-circle distance in nautical miles between two points given in degrees."""
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    d_phi = phi2 - phi1
+    d_lambda = math.radians(lon2 - lon1)
+    a = math.sin(d_phi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(d_lambda / 2) ** 2
+    return 2 * EARTH_RADIUS_NM * math.asin(min(1.0, math.sqrt(a)))

@@ -30,12 +30,39 @@
   fixtures; ADR-001. 133 tests pass in Claude's workspace (Python 3.13). NOT run by Claude:
   Hypothesis tests, ruff, the httpx wrapper tests (test_http_client.py), the live OpenSky API.
 
+- Milestone 2 / Prompt 2b written (2026-12-22): cleaning.py (stale/duplicate and >1000 kt
+  jump rules, counted by reason), publisher.py (bounded buffer: 120 s / 30,000 records, oldest
+  dropped and counted), kafka_sink.py (aiokafka, idempotent, acks=all, linger 20 ms),
+  metrics.py (prometheus-client), observability.py (/metrics and /healthz on asyncio),
+  collector.py (SIGTERM-safe), ingest/Dockerfile, .dockerignore, `collector` service in
+  deploy/compose.yaml (profile `collector`), Kafka 4.4.0 service container + integration
+  test in CI. 173 tests pass in Claude's workspace (Python 3.13; Hypothesis replaced by a
+  random-case stand-in there). NOT run by Claude: ruff, real Hypothesis, test_metrics.py,
+  test_kafka_integration.py (needs aiokafka and Kafka), docker build, live OpenSky.
+
+- 2b verified live by Seher (2026-12-23): collector in Docker polled OpenSky, published ~8,800
+  reports to positions.v1 (keys and JSON as designed), /healthz ok, /metrics showed counts, 0 Kafka
+  errors, credits remaining 3,901. First run crashed in a restart loop (schema files unreadable
+  by the non-root user); fixed with chmod in ingest/Dockerfile.
+
+- 2b follow-ups requested by Seher (2026-12-23): (1) a callsign the contract cannot hold
+  (not 1-8 of A-Z0-9 after strip/upper-case) is now set to missing and the position is kept,
+  counted as skystream_collector_reports_corrected_total{reason="callsign_discarded"}
+  (this changes the design rule "drop invalid values" for callsigns only; design.md untouched,
+  edit it if you want the rule written down); (2) an unexpected error while polling is logged
+  with its traceback and retried after the normal back-off (outcome unexpected_error), and an
+  unexpected error while handling a batch is logged, counted (skystream_collector_batch_errors_total)
+  and skipped, so the service keeps running. 180 tests pass in Claude's workspace.
+
 ## Next
+- Seher (2b): `cd ingest && pip install -e ".[dev]" && ruff format . && ruff check . && mypy
+  && pytest`; then `make up`, `KAFKA_BOOTSTRAP_SERVERS=localhost:9094 pytest
+  tests/test_kafka_integration.py`; `git add -A`, commit, push; Claude checks CI.
+- Milestone 2c: recorder (gzipped JSON lines per hour), file source, replay tool at 1x/5x/10x.
 - Seher: create the OpenSky API client, put OPENSKY_CLIENT_ID / OPENSKY_CLIENT_SECRET in .env
   (never in chat), then `cd ingest && pip install -e ".[dev]" && ruff format . && ruff check .
   && mypy && pytest`; commit, push, check CI.
 - Live check (optional, before 2b): run the two curl commands (token, small-box /states/all).
-- Milestone 2b: cleaning, Kafka publishing, metrics, Dockerfile (plan first).
 - Seher: commit/push the cache bump; run `terraform init` in infra/terraform and commit
   .terraform.lock.hcl.
 - Seher: commit web/package.json and web/package-lock.json (generated; lint, typecheck, test pass locally).
@@ -43,6 +70,11 @@
 - Then milestone 1 (next prompt).
 
 ## Open questions
+- 2b defaults chosen by Claude, not in the design: 3 consecutive jump drops reset the baseline;
+  aircraft unseen for 30 min are forgotten; buffer limits 120 s / 30,000 records; collector
+  health = a successful poll within 10 min; metrics names skystream_collector_*.
+- aiokafka 0.15.0 against Kafka 4.4.0 is only proven once the CI integration test passes.
+- Base image python:3.14.11-slim: tag existence is checked by the first `docker build`.
 - OpenSky credit reset time is assumed 00:00 UTC (docs say only "Daily"); verify with the first
   day of logs and the account page (OPENSKY_CREDIT_RESET_UTC_HOUR).
 - STATES_URL (https://opensky-network.org/api/states/all) not yet confirmed by a live call.
