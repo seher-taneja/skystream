@@ -3,11 +3,8 @@
 import asyncio
 import contextlib
 from collections.abc import Awaitable, Callable
-from typing import TypeVar
 
 from skystream_ingest.clock import Clock
-
-T = TypeVar("T")
 
 BACKOFF_START_S = 1.0
 BACKOFF_MAX_S = 30.0
@@ -33,7 +30,7 @@ class Retrier:
         self._retryable = retryable
         self._on_error = on_error
 
-    async def run(self, operation: Callable[[], Awaitable[T]]) -> T:
+    async def run[T](self, operation: Callable[[], Awaitable[T]]) -> T:
         delay = BACKOFF_START_S
         while True:
             if self._stop.is_set():
@@ -51,7 +48,7 @@ class Retrier:
             delay = min(delay * 2, BACKOFF_MAX_S)
 
 
-async def fetch_or_stop(fetch: Awaitable[T], stop: asyncio.Event) -> T | None:
+async def fetch_or_stop[T](fetch: Awaitable[T], stop: asyncio.Event) -> T | None:
     """Await `fetch`, but give up (returning None) as soon as `stop` is set."""
     fetching = asyncio.ensure_future(fetch)
     stopper = asyncio.ensure_future(stop.wait())

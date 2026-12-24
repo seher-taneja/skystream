@@ -55,20 +55,29 @@ def ms(seconds_ago: float) -> int:
 
 
 class Env:
-    def __init__(self, namespace: str, store: RedisStateStore, client: redis.Redis[str]) -> None:
+    def __init__(self, namespace: str, store: RedisStateStore, client: redis.Redis) -> None:
         self.ns = namespace
         self.store = store
         self.client = client
 
     async def hash(self, icao: str) -> dict[str, str]:
-        return await self.client.hgetall(f"{self.ns}aircraft:{icao}")  # type: ignore[misc]
+        raw = await self.client.hgetall(f"{self.ns}aircraft:{icao}")
+        return {str(k): str(v) for k, v in raw.items()}
 
     async def seen(self) -> dict[str, float]:
         pairs = await self.client.zrange(f"{self.ns}aircraft:seen", 0, -1, withscores=True)
-        return dict(pairs)
+        return {str(pair[0]): float(pair[1]) for pair in pairs}
 
     async def geo_members(self) -> list[str]:
-        return list(await self.client.zrange(f"{self.ns}aircraft:geo", 0, -1))
+        members = await self.client.zrange(f"{self.ns}aircraft:geo", 0, -1)
+        return [str(member) for member in members]
+
+    async def position(self, icao: str) -> tuple[float, float]:
+        """(lon, lat) as stored in the GEO set."""
+        found = await self.client.geopos(f"{self.ns}aircraft:geo", icao)
+        assert found and found[0] is not None, f"{icao} is not in the GEO set"
+        point = list(found[0])
+        return float(point[0]), float(point[1])
 
 
 @pytest.fixture
@@ -76,7 +85,7 @@ async def env() -> AsyncIterator[Env]:
     assert REDIS_HOST is not None
     namespace = f"itest:{uuid.uuid4().hex[:8]}:"
     store = RedisStateStore(host=REDIS_HOST, port=REDIS_PORT, ttl_s=360, namespace=namespace)
-    client: redis.Redis[str] = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
+    client: redis.Redis = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
     try:
         yield Env(namespace, store, client)
     finally:
@@ -101,7 +110,7 @@ async def test_a_new_report_becomes_the_live_state(env: Env) -> None:
     assert 355 <= ttl <= 360  # the 6-minute expiry
     assert (await env.seen()) == {"a1b2c3": float(ms(0))}
     assert await env.geo_members() == ["a1b2c3"]
-    ((lon, lat),) = await env.client.geopos(f"{env.ns}aircraft:geo", "a1b2c3")
+    lon, lat = await env.position("a1b2c3")
     assert (round(lon, 3), round(lat, 3)) == (-97.25, 30.5)
 
 
@@ -115,7 +124,7 @@ async def test_an_older_report_never_overwrites_newer_state(env: Env) -> None:
     fields = await env.hash("a1b2c3")
     assert fields["callsign"] == "NEW1"
     assert fields["lat"] == "31.0"
-    ((_, lat),) = await env.client.geopos(f"{env.ns}aircraft:geo", "a1b2c3")
+    _, lat = await env.position("a1b2c3")
     assert round(lat, 3) == 31.0
     assert (await env.seen()) == {"a1b2c3": float(ms(10))}
 
@@ -201,7 +210,7 @@ async def test_a_box_search_returns_the_aircraft_inside_it(env: Env) -> None:
     texas = await env.client.geosearch(
         f"{env.ns}aircraft:geo", longitude=-97.5, latitude=31.5, width=500, height=500, unit="km"
     )
-    assert sorted(texas) == ["aaaaaa", "bbbbbb"]
+    assert sorted(str(member) for member in texas) == ["aaaaaa", "bbbbbb"]
 
 
 async def test_scripts_are_loaded_again_after_redis_forgets_them(env: Env) -> None:
