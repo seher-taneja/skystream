@@ -11,10 +11,6 @@ import pytest
 
 from tests.synthetic import SPACINGS, T0, big_box_profile, fly, latest, orbit_profile, run
 
-pytestmark = pytest.mark.xfail(
-    raises=NotImplementedError, reason="the detectors are written in Milestone 5b"
-)
-
 
 @pytest.mark.parametrize("spacing", SPACINGS)
 def test_two_full_circles_open_a_low_severity_alert(spacing: int) -> None:

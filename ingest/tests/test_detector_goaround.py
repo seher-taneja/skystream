@@ -6,13 +6,11 @@ Sampled at 1 s and 5 s only: the low point lasts a few seconds, so reports a min
 over it (a limit of the data, noted in docs/progress.md).
 """
 
+from dataclasses import replace
+
 import pytest
 
 from tests.synthetic import FAKE_AIRPORT, T0, fly_approach, latest, run
-
-pytestmark = pytest.mark.xfail(
-    raises=NotImplementedError, reason="the detectors are written in Milestone 5b"
-)
 
 GO_AROUND_SPACINGS = (1, 5)
 
@@ -76,3 +74,10 @@ def test_the_alert_is_still_open_while_the_aircraft_climbs_away() -> None:
     (alert,) = latest(run(fly_approach("go_around", 5))).values()
     assert alert.status in ("open", "updated")
     assert alert.t_start >= T0
+
+
+def test_a_take_off_climb_out_is_not_a_go_around() -> None:
+    # a report on the ground first, then the aircraft climbs up the extended centre line
+    events = fly_approach("go_around", 5)
+    ground = replace(events[0], on_ground=True, alt_baro_ft=500, vrate_fpm=0)
+    assert run([ground, *events[1:]]) == []  # the ground report silences the next 5 minutes

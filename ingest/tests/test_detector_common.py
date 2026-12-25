@@ -35,10 +35,6 @@ from tests.synthetic import (
     statuses,
 )
 
-pytestmark = pytest.mark.xfail(
-    raises=NotImplementedError, reason="the detectors are written in Milestone 5b"
-)
-
 
 def emergency(spacing: int = 5, until_s: int | None = 420) -> list[PositionEvent]:
     return fly(squawk_profile("7700", 120, until_s), duration_s=900, spacing_s=spacing)

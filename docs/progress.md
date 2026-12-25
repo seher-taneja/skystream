@@ -116,6 +116,17 @@
   Go-around tests use 1 s and 5 s spacing only: the low point lasts a few seconds, so reports a
   minute apart can step over it.
 
+- 5a verified: CI run #13 (commit 3e7a624) green.
+
+- Milestone 5 / Prompt 5b written (2026-12-25, tests run only in Claude's workspace): the
+  detectors. detectors.py (engine), rules.py (squawk, holding, go-around), rapid_descent.py
+  (written by Claude, for Seher to review), alerts.py (AlertSlot lifecycle), airports.py (1-degree
+  grid with neighbour lookup, OurAirports loader), tests/test_airports_loader.py with a small
+  sample, ADR-006. The xfail marks are gone: 107 detector tests + 8 loader tests pass in Claude's
+  workspace (357 in total, Python 3.13). Loaded the real OurAirports files on the Mac: 9,178
+  airports, 22,592 runway ends, 0.3 s. NOT run by Claude: ruff, mypy on Python 3.14, CI.
+  Not yet done: running the detectors on the recorded day and counting good and false alerts.
+
 ## Next
 - Seher (4a): `cd ingest && pip install -e ".[dev]" && ruff check --fix . && ruff format . &&
   mypy && pytest` (also with `REDIS_HOST=localhost`), start the service, run the GEOSEARCH and
@@ -141,6 +152,10 @@
 - Then milestone 1 (next prompt).
 
 ## Open questions
+- 5b: airports loaded are large/medium/small airports with an elevation and an open paved runway
+  end that has a position and a heading (9,178, not the design's "about 4,000"); holding keeps its
+  own thinned track instead of the shared deque; go-around is silent for 5 minutes after a report
+  on the ground; thresholds are the design's starting values, untuned.
 - 5a choices by Claude, not in the design: holding counts turning in ONE direction (a weaving
   path is not a hold); a report with no squawk / vertical rate / track is "unknown" (skipped, does
   not confirm or clear); emergency-squawk t_start = first report with the code; go-around t_start

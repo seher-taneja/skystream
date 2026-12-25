@@ -12,10 +12,6 @@ import pytest
 from skystream_ingest.events import PositionEvent
 from tests.synthetic import SPACINGS, T0, descent_profile, fly, latest, run
 
-pytestmark = pytest.mark.xfail(
-    raises=NotImplementedError, reason="the detectors are written in Milestone 5b"
-)
-
 
 def descent(
     spacing: int,

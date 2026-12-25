@@ -9,10 +9,6 @@ import pytest
 from skystream_ingest.events import PositionEvent
 from tests.synthetic import SPACINGS, T0, fly, latest, run, squawk_profile, statuses
 
-pytestmark = pytest.mark.xfail(
-    raises=NotImplementedError, reason="the detectors are written in Milestone 5b"
-)
-
 CODES = ("7500", "7600", "7700")
 
 

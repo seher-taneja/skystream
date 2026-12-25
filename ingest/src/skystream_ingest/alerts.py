@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Literal
 
+from skystream_ingest.events import PositionEvent
 from skystream_ingest.timestamps import format_utc
 
 AlertKind = Literal["emergency_squawk", "rapid_descent", "go_around", "holding"]
@@ -59,3 +60,75 @@ class Alert:
             "lon": self.lon,
             "reason": self.reason,
         }
+
+
+class AlertSlot:
+    """The lifecycle of one rule's alert on one aircraft: open, updated (many times), closed.
+
+    A rule owns one slot per aircraft. `open` fixes the alert ID (from aircraft, kind and start
+    time) and the reason; later calls reuse them, so an ongoing event is always one alert.
+    """
+
+    __slots__ = ("_alert_id", "_icao24", "_kind", "_lat", "_lon", "_reason", "_t_start")
+
+    def __init__(self, kind: AlertKind, icao24: str) -> None:
+        self._kind = kind
+        self._icao24 = icao24
+        self._alert_id: str | None = None
+        self._t_start: datetime | None = None
+        self._reason = ""
+        self._lat: float | None = None
+        self._lon: float | None = None
+
+    @property
+    def is_open(self) -> bool:
+        return self._alert_id is not None
+
+    def open(
+        self, event: PositionEvent, *, t_start: datetime, reason: str, callsign: str | None
+    ) -> Alert:
+        assert not self.is_open, "alert already open"
+        self._alert_id = make_alert_id(self._kind, self._icao24, t_start)
+        self._t_start = t_start
+        self._reason = reason
+        return self._emit("open", event.t_position, None, event, callsign)
+
+    def update(self, event: PositionEvent, callsign: str | None) -> Alert:
+        assert self.is_open, "no open alert"
+        return self._emit("updated", event.t_position, None, event, callsign)
+
+    def close(
+        self, when: datetime, callsign: str | None, event: PositionEvent | None = None
+    ) -> Alert:
+        """Close the alert at `when` (the closing report's time, or the clock for a timeout)."""
+        assert self.is_open, "no open alert"
+        alert = self._emit("closed", when, when, event, callsign)
+        self._alert_id = None
+        self._t_start = None
+        return alert
+
+    def _emit(
+        self,
+        status: Status,
+        t_updated: datetime,
+        t_closed: datetime | None,
+        event: PositionEvent | None,
+        callsign: str | None,
+    ) -> Alert:
+        assert self._alert_id is not None and self._t_start is not None
+        if event is not None:
+            self._lat, self._lon = event.lat, event.lon
+        return Alert(
+            alert_id=self._alert_id,
+            kind=self._kind,
+            severity=SEVERITY[self._kind],
+            status=status,
+            icao24=self._icao24,
+            callsign=callsign,
+            t_start=self._t_start,
+            t_updated=t_updated,
+            t_closed=t_closed,
+            lat=self._lat,
+            lon=self._lon,
+            reason=self._reason,
+        )
