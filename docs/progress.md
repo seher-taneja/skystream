@@ -226,3 +226,12 @@
   count as go-arounds; 60 s spacing can skip a go-around low point.
 - Second tuning: go-around now ignores impossible altitude jumps; replay gives 317 alerts
   (go-around 288 to 235). alerts-review-judged.csv holds Claude's pre-judging (git-ignored).
+
+### Milestone 6a: API project and read endpoints (written; CI result pending)
+- api/: Spring Boot 4.2.1, Java 25, Gradle. Endpoints under /api/v1: aircraft (box), aircraft/{icao24},
+  aircraft/{icao24}/track, airports/{icao}/board, alerts, search. OpenAPI at /swagger-ui.html.
+- Tests: ContractTest (schemas/samples against the records), GeoBox, InputRules, BoardBuilder, HashMapper.
+- Open questions: callsign search scans all live aircraft (no index in the design); board rule is my
+  choice (ADR-009); the airports table has no loader yet, so boards return 404 until it is filled;
+  springdoc 3.3.1 and the Prometheus dependency name are unconfirmed for Boot 4.2 until the first
+  real build and run.

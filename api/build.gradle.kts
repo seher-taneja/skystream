@@ -1,10 +1,12 @@
-// Skeleton only. Spring Boot 4.2.1 is added in the API milestone (see docs/versions.md).
+// SkyStream API: Java 25, Spring Boot 4.2.1 (versions in docs/versions.md).
 plugins {
     java
+    id("org.springframework.boot") version "4.2.1"
+    id("io.spring.dependency-management") version "1.1.7"
 }
 
 group = "dev.skystream"
-version = "0.0.0"
+version = "0.1.0"
 
 java {
     toolchain {
@@ -16,10 +18,24 @@ repositories {
     mavenCentral()
 }
 
+// docs/versions.md pins these; the Spring Boot BOM would otherwise choose its own.
+extra["junit-jupiter.version"] = "6.1.3"
+extra["assertj.version"] = "3.27.7"
+
 dependencies {
-    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
-    testImplementation("org.assertj:assertj-core:3.27.7")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
+    implementation("org.springframework.boot:spring-boot-starter-webmvc")
+    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.springframework.boot:spring-boot-starter-data-redis")
+    implementation("org.springframework.boot:spring-boot-starter-kafka")
+    implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("io.micrometer:micrometer-registry-prometheus")
+    // springdoc 3.3.x is the line built for Spring Boot 4.2 (see docs/versions.md).
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.3.1")
+    runtimeOnly("org.postgresql:postgresql")
+
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.assertj:assertj-core")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
 tasks.test {

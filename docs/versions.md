@@ -24,6 +24,7 @@ may exist; re-check before the first install. **open** = not yet confirmed (see 
 | Apache Kafka | 4.4.0 | 2026-10-22 | https://kafka.apache.org/community/downloads/ | confirmed; image arm64 confirmed, amd64 open |
 | PostgreSQL 18 + TimescaleDB | PG 18.7, TimescaleDB 2.32.3 | PG 2026-11-09 | https://hub.docker.com/r/timescale/timescaledb-ha/tags?name=pg18 and https://endoflife.date/postgresql | confirmed |
 | Redis | 8.12.2 | 2026-12-08 | https://endoflife.date/redis | confirmed; image arm64 confirmed, amd64 open |
+| springdoc-openapi (api) | 3.3.1 | 2026-12 | https://github.com/springdoc/springdoc-openapi/releases | built for Spring Boot 4.2.x per the release page; read from a stored page copy, confirm at first build |
 | Testcontainers (Java) | 2.0.5 | 2026-04 | https://github.com/testcontainers/testcontainers-java/releases/latest | stale (Nov) |
 | k6 | 2.3.0 | 2026-09-21 | https://github.com/grafana/k6/releases/latest | stale (Nov) |
 | Terraform | 1.17.3 | 2026-12-02 | https://endoflife.date/terraform | confirmed |
