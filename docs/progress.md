@@ -224,3 +224,5 @@
   holding 168 to 40, rapid descent 2 to 0, squawk 42 unchanged). Review file: alerts-review.csv.
 - Open: 9 squawk-7500 alerts in a day look implausible (review by hand); GA touch-and-goes still
   count as go-arounds; 60 s spacing can skip a go-around low point.
+- Second tuning: go-around now ignores impossible altitude jumps; replay gives 317 alerts
+  (go-around 288 to 235). alerts-review-judged.csv holds Claude's pre-judging (git-ignored).

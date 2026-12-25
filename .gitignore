@@ -38,3 +38,5 @@ dist/
 
 # Everything under data/ stays local
 data/
+alerts-review.csv
+alerts-review-judged.csv

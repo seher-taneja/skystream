@@ -122,3 +122,15 @@ def test_the_alert_closes_three_minutes_after_it_opened(spacing: int) -> None:
     ]
     (alert,) = latest(run(events + extra)).values()
     assert alert.status == "closed"
+
+
+@pytest.mark.parametrize("spacing", GO_AROUND_SPACINGS)
+def test_an_impossible_altitude_jump_is_bad_data_not_a_go_around(spacing: int) -> None:
+    # after the low point the altitude reads 33,500 ft: no aircraft climbs that fast
+    events = fly_approach("go_around", spacing)
+    lowest = min(events, key=lambda e: e.alt_baro_ft or 10**6)
+    broken = [
+        replace(e, alt_baro_ft=33500, vrate_fpm=None) if e.t_position > lowest.t_position else e
+        for e in events
+    ]
+    assert run(broken) == []

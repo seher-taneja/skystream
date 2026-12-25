@@ -234,8 +234,9 @@ GA_HEADING_TOLERANCE_DEG = 20.0
 GA_LOW_AGL_FT = 1000  # below this above the airport the approach counts as low
 GA_CLIMB_FT = 500  # climb above the lowest point that confirms the go-around
 GA_GIVE_UP = timedelta(minutes=5)  # a low approach that neither lands nor climbs is dropped
-GA_SUPPRESS = timedelta(minutes=5)  # after a report on the ground (landing or take-off roll)
+GA_SUPPRESS = timedelta(minutes=10)  # after a report on the ground (landing or take-off roll)
 GA_MIN_CLOSING_NM = 0.5  # while low, the aircraft must get at least this much closer to the runway
+GA_MAX_CLIMB_FPM = 8000  # a faster rise than this between reports is a bad altitude reading
 GA_OPEN_FOR = timedelta(minutes=3)  # an open go-around alert is closed this long after it opened
 
 
@@ -271,7 +272,7 @@ class GoAroundRule:
     threshold, or 3 minutes after the alert opened). `low` drops back to idle on a report on the
     ground, beyond 10 nm, or after 5 minutes.
 
-    After any report on the ground the rule stays idle for 5 minutes, so the climb-out of a
+    After any report on the ground the rule stays idle for 10 minutes, so the climb-out of a
     normal take-off (or of a touch-and-go) is not mistaken for a go-around.
     """
 
@@ -347,6 +348,9 @@ class GoAroundRule:
         climbed = alt - self._low_alt
         if climbed < GA_CLIMB_FT:
             return []
+        elapsed_min = max((event.t_position - self._low_t).total_seconds(), 30.0) / 60
+        if climbed / elapsed_min > GA_MAX_CLIMB_FPM:
+            return []  # e.g. 1,250 ft to 33,500 ft in a minute: a wrong reading, not a climb
         if self._entry_nm - self._closest_nm < GA_MIN_CLOSING_NM:
             return []  # it never closed in on the runway: not an approach
         airport = self._approach.airport

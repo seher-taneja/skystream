@@ -82,3 +82,10 @@ the design's thresholds):
 
 After the changes the same day gives 370 alerts: 42 emergency squawk, 0 rapid descent,
 288 go-around, 40 holding. Remaining known false alarms: general-aviation touch-and-goes.
+
+Second pass: 59 go-around alerts "climbed" more than 5,000 ft, because one altitude reading jumped
+(for example 1,250 ft to 33,500 ft in a minute). A climb faster than 8,000 ft/min from the low point
+is now treated as a bad reading, and the quiet period after a report on the ground is 10 minutes.
+Same day: 317 alerts (42 squawk, 235 go-around, 40 holding). Claude's pre-judging of the rows:
+squawk 20 good / 22 unsure; go-around 46 good / 11 false / 178 unsure; holding 5 good / 5 false /
+30 unsure. These are heuristic judgements, not ground truth.
