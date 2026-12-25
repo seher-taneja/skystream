@@ -102,6 +102,20 @@
   242 tests pass in Claude's workspace. NOT run by Claude: redis-py, aiokafka, prometheus-client,
   ruff, mypy with real libraries, Docker build, the real-Redis tests in CI.
 
+- 4a verified: CI run #12 (commit cc095c2) green, including the real-Redis tests (run #11 failed
+  only on a ruff UP047 style rule in retry.py, fixed).
+
+- Milestone 5 / Prompt 5a written (2026-12-24, tests run only in Claude's workspace): the tests
+  and synthetic tracks, no detector logic yet. alerts.py (Alert record, stable ID
+  `kind.icao24.YYYYMMDDTHHMMSSZ`), airports.py (Airport, RunwayEnd, AirportIndex stub),
+  detectors.py (DetectorEngine interface, every method raises NotImplementedError),
+  tests/synthetic.py (track generator for go-around, holding, rapid descent, emergency squawk and
+  normal flights at 1 s / 5 s / 60 s) and 107 tests in tests/test_detector_*.py. They are marked
+  xfail(raises=NotImplementedError) so CI stays green; 5b removes the marks. In the workspace:
+  106 xfailed (all with NotImplementedError), 1 xpassed (the alert-ID test).
+  Go-around tests use 1 s and 5 s spacing only: the low point lasts a few seconds, so reports a
+  minute apart can step over it.
+
 ## Next
 - Seher (4a): `cd ingest && pip install -e ".[dev]" && ruff check --fix . && ruff format . &&
   mypy && pytest` (also with `REDIS_HOST=localhost`), start the service, run the GEOSEARCH and
@@ -127,6 +141,11 @@
 - Then milestone 1 (next prompt).
 
 ## Open questions
+- 5a choices by Claude, not in the design: holding counts turning in ONE direction (a weaving
+  path is not a hold); a report with no squawk / vertical rate / track is "unknown" (skipped, does
+  not confirm or clear); emergency-squawk t_start = first report with the code; go-around t_start
+  = lowest report; "updated" is emitted on every report that continues an alert; alert ID format
+  above; an aircraft forgotten after 6 min has its open alerts closed. Check these before 5b.
 - 4a defaults chosen by Claude, not in the design: newest event time wins (equal = duplicate);
   reports older than the 6-minute expiry are skipped; the hash is replaced on each update except
   that the callsign is kept when a newer report has none; invalid messages are skipped and counted,
