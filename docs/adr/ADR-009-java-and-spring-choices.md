@@ -19,6 +19,8 @@ the read endpoints; caching (6b) and the full test suite (6c) follow.
 - **Contract test** (`ContractTest`): every file in `schemas/samples` must be accepted or refused by
   the records exactly as the Python side does. Jackson turns the text "3200" into the number 3200,
   which the schema forbids, so for `alt_baro_ft` and `on_ground` the test also checks the JSON type.
+  Jackson 3 also ignores unknown fields by default (the schema forbids them), so the test checks
+  field names against the schema list; reading Kafka events strictly is a Milestone 7 concern.
 - **Limits in one place** (`InputRules`, values in `ApiProperties`, changeable by environment
   variable): box at most 10 by 10 degrees, track 1 to 120 minutes (default 30), at most 5,000
   aircraft per box, 5,000 track points, 200 alerts, 50 search results. Everything else is refused

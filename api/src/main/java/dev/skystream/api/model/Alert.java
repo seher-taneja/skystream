@@ -1,10 +1,8 @@
 package dev.skystream.api.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /** One alert state change, exactly the shape of schemas/alert.v1.json. */
-@JsonIgnoreProperties(ignoreUnknown = false)
 public record Alert(
         @JsonProperty("schema_version") Integer schemaVersion,
         @JsonProperty("alert_id") String alertId,

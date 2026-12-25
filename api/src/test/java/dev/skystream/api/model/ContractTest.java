@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -76,7 +77,7 @@ class ContractTest {
     @MethodSource("invalidPositions")
     void an_invalid_position_sample_is_refused(Path sample) throws IOException {
         String json = Files.readString(sample);
-        assertThat(refused(json, Position.class, "alt_baro_ft", "on_ground"))
+        assertThat(refused(json, Position.class, POSITION_FIELDS, "alt_baro_ft", "on_ground"))
                 .as("%s should be refused", sample.getFileName())
                 .isTrue();
     }
@@ -92,7 +93,7 @@ class ContractTest {
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidAlerts")
     void an_invalid_alert_sample_is_refused(Path sample) throws IOException {
-        assertThat(refused(Files.readString(sample), Alert.class)).isTrue();
+        assertThat(refused(Files.readString(sample), Alert.class, ALERT_FIELDS)).isTrue();
     }
 
     @Test
@@ -106,11 +107,21 @@ class ContractTest {
     // ---- helpers ------------------------------------------------------------------------
 
     /**
-     * True when reading `json` into `type` fails. Jackson turns the text "3200" into the number
+     * True when `json` breaks the contract: a field the schema does not list, a wrong JSON type, or
+     * a value the record refuses. Jackson turns the text "3200" into the number
      * 3200 and "false" into false, which the JSON Schema forbids, so for the named fields the
      * JSON type is also checked directly.
      */
-    private static boolean refused(String json, Class<?> type, String... strictFields) {
+    private static boolean refused(
+            String json, Class<?> type, List<String> allowedFields, String... strictFields) {
+        // Jackson 3 ignores unknown fields unless told otherwise; the schema forbids them
+        // (additionalProperties: false), so they are checked by name here.
+        Map<?, ?> raw = MAPPER.readValue(json, Map.class);
+        for (Object key : raw.keySet()) {
+            if (!allowedFields.contains(String.valueOf(key))) {
+                return true;
+            }
+        }
         JsonNode tree = MAPPER.readTree(json);
         for (String field : strictFields) {
             JsonNode value = tree.path(field);

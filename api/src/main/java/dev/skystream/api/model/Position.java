@@ -1,13 +1,12 @@
 package dev.skystream.api.model;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /**
  * One aircraft position, exactly the shape of schemas/position.v1.json. It is both the Kafka
- * event and what the API returns for an aircraft. Units are in the field names.
+ * event and what the API returns for an aircraft. Units are in the field names. Unknown fields are
+ * not refused when reading (Jackson 3 ignores them); ContractTest checks the field names.
  */
-@JsonIgnoreProperties(ignoreUnknown = false)
 public record Position(
         @JsonProperty("schema_version") Integer schemaVersion,
         @JsonProperty("icao24") String icao24,
