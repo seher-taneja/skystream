@@ -7,6 +7,7 @@ over it (a limit of the data, noted in docs/progress.md).
 """
 
 from dataclasses import replace
+from datetime import timedelta
 
 import pytest
 
@@ -77,7 +78,47 @@ def test_the_alert_is_still_open_while_the_aircraft_climbs_away() -> None:
 
 
 def test_a_take_off_climb_out_is_not_a_go_around() -> None:
-    # a report on the ground first, then the aircraft climbs up the extended centre line
+    # on the ground on the runway, then straight up the extended centre line
     events = fly_approach("go_around", 5)
     ground = replace(events[0], on_ground=True, alt_baro_ft=500, vrate_fpm=0)
     assert run([ground, *events[1:]]) == []  # the ground report silences the next 5 minutes
+
+
+@pytest.mark.parametrize("spacing", GO_AROUND_SPACINGS)
+def test_a_path_without_a_reported_descent_is_not_a_go_around(spacing: int) -> None:
+    # the same path, but the aircraft is never reported descending: a departure, not an approach
+    events = [
+        replace(e, vrate_fpm=abs(e.vrate_fpm or 0)) for e in fly_approach("go_around", spacing)
+    ]
+    assert run(events) == []
+
+
+@pytest.mark.parametrize("spacing", GO_AROUND_SPACINGS)
+def test_a_pass_that_never_gets_closer_to_the_runway_is_not_an_approach(spacing: int) -> None:
+    # dips below 1,000 ft and climbs, but only on the last mile: it did not close in on the runway
+    events = [e for e in fly_approach("go_around", spacing)]
+    start = next(
+        i
+        for i, e in enumerate(events)
+        if e.alt_baro_ft is not None and e.alt_baro_ft < FAKE_AIRPORT.elevation_ft + 1000
+    )
+    assert start > 0  # the early part of the path is above 1,000 ft
+    late = events[start:]
+    flat = [replace(e, lat=late[0].lat, lon=late[0].lon) for e in late]
+    assert run(flat) == []
+
+
+@pytest.mark.parametrize("spacing", GO_AROUND_SPACINGS)
+def test_the_alert_closes_three_minutes_after_it_opened(spacing: int) -> None:
+    events = fly_approach("go_around", spacing)
+    last = events[-1]
+    extra = [
+        replace(
+            last,
+            t_position=last.t_position + timedelta(seconds=s),
+            t_received=last.t_received + timedelta(seconds=s),
+        )
+        for s in range(spacing, 301, spacing)
+    ]
+    (alert,) = latest(run(events + extra)).values()
+    assert alert.status == "closed"

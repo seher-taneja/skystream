@@ -68,3 +68,10 @@ def test_missing_vertical_rate_or_altitude_is_not_evidence_and_never_raises(spac
     no_alt = [replace(e, alt_baro_ft=None) for e in descent(spacing, duration_s=140)]
     assert run(no_rate) == []
     assert run(no_alt) == []
+
+
+@pytest.mark.parametrize("spacing", SPACINGS)
+def test_a_steep_vertical_rate_at_constant_altitude_does_nothing(spacing: int) -> None:
+    # bad data: the aircraft reports -6,000 fpm but the altitude never changes
+    events = [replace(e, alt_baro_ft=39000) for e in descent(spacing, duration_s=140)]
+    assert run(events) == []

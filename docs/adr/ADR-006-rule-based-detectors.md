@@ -63,3 +63,22 @@ in, alerts.v1 out, restart replay) is Prompt 5c and extends this ADR.
 - A take-off whose first report is already airborne below 1,000 ft, aligned with the runway,
   looks like a go-around if it climbs 500 ft. Expect some false alarms; they are to be counted.
 - Memory per aircraft is bounded: 60 reports, up to 60 hold samples, a handful of numbers per rule.
+
+## Tuning after the first replay of a recorded day
+
+I replayed one recorded day (803,777 reports, 34,750 aircraft) through the detectors. The first
+version gave 2,313 alerts: 42 emergency squawk, 2 rapid descent, 2,101 go-around, 168 holding.
+Reading the results showed three problems, fixed as refinements of the rules above (no change to
+the design's thresholds):
+
+- **Go-around:** about 70% of alerts were take-off climb-outs. A go-around now also requires a real
+  approach: descending when it first gets below 1,000 ft above the airport, and at least 0.5 nm
+  closer to the runway threshold while low. The alert closes 3 minutes after it opens. Negative
+  heights above the airport (barometric altitude vs field elevation) are shown as 0 ft.
+- **Rapid descent** (written by Claude, for Seher's review): both alerts had a bad vertical rate at a
+  constant 39,000 ft. The altitude must now fall at least 1,000 ft over the run.
+- **Holding:** the design says "focus area or receiver data only"; the first version ran worldwide.
+  Now only reports inside the focus box, or with source "receiver", are judged.
+
+After the changes the same day gives 370 alerts: 42 emergency squawk, 0 rapid descent,
+288 go-around, 40 holding. Remaining known false alarms: general-aviation touch-and-goes.

@@ -68,3 +68,20 @@ def test_a_turn_through_north_counts_as_a_small_change() -> None:
     events = fly(profile, duration_s=360, spacing_s=5)
     assert any(e.track_deg is not None and e.track_deg >= 350 for e in events)
     assert len(latest(run(events))) == 1
+
+
+@pytest.mark.parametrize("spacing", SPACINGS)
+def test_a_hold_outside_the_focus_area_is_ignored_for_snapshot_data(spacing: int) -> None:
+    events = fly(
+        orbit_profile(orbit_s=360), duration_s=720, spacing_s=spacing, start_lat=50.0, start_lon=8.0
+    )
+    assert run(events) == []
+
+
+@pytest.mark.parametrize("spacing", SPACINGS)
+def test_a_hold_outside_the_focus_area_counts_when_it_is_receiver_data(spacing: int) -> None:
+    events = fly(
+        orbit_profile(orbit_s=360), duration_s=720, spacing_s=spacing, start_lat=50.0, start_lon=8.0
+    )
+    receiver = [replace(e, source="receiver") for e in events]
+    assert len(latest(run(receiver))) == 1

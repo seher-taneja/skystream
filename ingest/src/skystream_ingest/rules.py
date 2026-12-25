@@ -17,7 +17,7 @@ from typing import Protocol
 from skystream_ingest.airports import Airport, AirportIndex, RunwayEnd
 from skystream_ingest.alerts import Alert, AlertSlot
 from skystream_ingest.events import PositionEvent
-from skystream_ingest.geo import haversine_nm
+from skystream_ingest.geo import BoundingBox, haversine_nm
 
 
 class Rule(Protocol):
@@ -131,13 +131,15 @@ class HoldingRule:
     200, left 200) never adds up, and a long straight leg between turns spreads the positions
     too far apart.
 
-    States: idle -> open (updated while the test holds) -> closing (open, test failing; closes
-    after 4 minutes of failing).
+    Only judged for receiver data or inside the focus area (the design's "focus area or receiver
+    data only"). States: idle -> open (updated while the test holds) -> closing (open, test
+    failing; closes after 4 minutes of failing).
     """
 
-    __slots__ = ("_last_ok", "_last_track", "_samples", "_slot", "_turned")
+    __slots__ = ("_focus", "_last_ok", "_last_track", "_samples", "_slot", "_turned")
 
-    def __init__(self, icao24: str) -> None:
+    def __init__(self, icao24: str, focus: BoundingBox | None) -> None:
+        self._focus = focus
         self._slot = AlertSlot("holding", icao24)
         self._samples: deque[_Sample] = deque(maxlen=HOLD_MAX_SAMPLES)
         self._turned = 0.0
@@ -145,7 +147,7 @@ class HoldingRule:
         self._last_track = 0.0
 
     def step(self, event: PositionEvent, callsign: str | None) -> list[Alert]:
-        if event.on_ground or event.track_deg is None:
+        if event.on_ground or event.track_deg is None or not self._in_scope(event):
             return []
         if self._samples and event.t_position - self._samples[-1].t < HOLD_SAMPLE_GAP:
             return []
@@ -182,6 +184,14 @@ class HoldingRule:
         ):
             return self.close(event.t_position, callsign)
         return []
+
+    def _in_scope(self, event: PositionEvent) -> bool:
+        """Holding is judged only where reports are frequent enough: receiver data, or inside the
+        focus area (a world-wide snapshot is too sparse and sees every orbiting survey plane)."""
+        focus = self._focus
+        if focus is None or event.source == "receiver":
+            return True
+        return focus.lamin <= event.lat <= focus.lamax and focus.lomin <= event.lon <= focus.lomax
 
     def _turning_stretch(self, event: PositionEvent) -> tuple[_Sample, float, float] | None:
         alt = event.alt_baro_ft
@@ -225,6 +235,8 @@ GA_LOW_AGL_FT = 1000  # below this above the airport the approach counts as low
 GA_CLIMB_FT = 500  # climb above the lowest point that confirms the go-around
 GA_GIVE_UP = timedelta(minutes=5)  # a low approach that neither lands nor climbs is dropped
 GA_SUPPRESS = timedelta(minutes=5)  # after a report on the ground (landing or take-off roll)
+GA_MIN_CLOSING_NM = 0.5  # while low, the aircraft must get at least this much closer to the runway
+GA_OPEN_FOR = timedelta(minutes=3)  # an open go-around alert is closed this long after it opened
 
 
 class GoAroundState(StrEnum):
@@ -249,15 +261,32 @@ class GoAroundRule:
     below 1,000 ft above the airport, then climbs 500 ft or more above its lowest point without
     ever reporting on the ground.
 
-    States: idle -> low (entered when all of the first conditions hold) -> open (climbed 500 ft)
-    -> idle again (a report on the ground, or 10 nm from the threshold). `low` drops back to idle
-    on a report on the ground, beyond 10 nm, or after 5 minutes.
+    It must be a real approach: the aircraft is descending (negative vertical rate) when it first
+    gets low, and while low it gets at least 0.5 nm closer to the threshold. Without that, every
+    take-off climb-out from a runway would look like a go-around (on the recorded day, 7 in 10
+    of the first version's alerts were departures).
+
+    States: idle -> low (entered when all of the first conditions hold) -> open (climbed 500 ft,
+    having closed in on the runway) -> idle again (a report on the ground, 10 nm from the
+    threshold, or 3 minutes after the alert opened). `low` drops back to idle on a report on the
+    ground, beyond 10 nm, or after 5 minutes.
 
     After any report on the ground the rule stays idle for 5 minutes, so the climb-out of a
     normal take-off (or of a touch-and-go) is not mistaken for a go-around.
     """
 
-    __slots__ = ("_approach", "_low_alt", "_low_t", "_slot", "_suppress_until", "airports", "state")
+    __slots__ = (
+        "_approach",
+        "_closest_nm",
+        "_entry_nm",
+        "_low_alt",
+        "_low_t",
+        "_opened_at",
+        "_slot",
+        "_suppress_until",
+        "airports",
+        "state",
+    )
 
     def __init__(self, icao24: str, airports: AirportIndex | None) -> None:
         self.airports = airports
@@ -266,6 +295,9 @@ class GoAroundRule:
         self._approach: _Approach | None = None
         self._low_alt = 0
         self._low_t: datetime | None = None
+        self._opened_at: datetime | None = None
+        self._entry_nm = 0.0  # distance to the threshold when the aircraft first got low
+        self._closest_nm = 0.0  # closest it has been to the threshold since
         self._suppress_until: datetime | None = None
 
     def step(self, event: PositionEvent, callsign: str | None) -> list[Alert]:
@@ -285,15 +317,22 @@ class GoAroundRule:
                 self._approach = approach
                 self._low_alt = alt
                 self._low_t = event.t_position
+                self._entry_nm = self._closest_nm = haversine_nm(
+                    event.lat, event.lon, approach.runway.lat, approach.runway.lon
+                )
                 self.state = GoAroundState.LOW
             return []
 
         assert self._approach is not None and self._low_t is not None
         runway = self._approach.runway
-        if haversine_nm(event.lat, event.lon, runway.lat, runway.lon) > GA_RADIUS_NM:
+        distance = haversine_nm(event.lat, event.lon, runway.lat, runway.lon)
+        if distance > GA_RADIUS_NM:
             return self._finish(event.t_position, callsign, event)
 
         if self.state is GoAroundState.OPEN:
+            assert self._opened_at is not None
+            if event.t_position - self._opened_at >= GA_OPEN_FOR:
+                return self._finish(event.t_position, callsign, event)
             return [self._slot.update(event, callsign)]
 
         # low
@@ -302,18 +341,22 @@ class GoAroundRule:
             return []
         if alt is None:
             return []
+        self._closest_nm = min(self._closest_nm, distance)
         if alt < self._low_alt:
             self._low_alt, self._low_t = alt, event.t_position
         climbed = alt - self._low_alt
         if climbed < GA_CLIMB_FT:
             return []
+        if self._entry_nm - self._closest_nm < GA_MIN_CLOSING_NM:
+            return []  # it never closed in on the runway: not an approach
         airport = self._approach.airport
         reason = (
             f"Went around at {airport.ident} runway {runway.ident}: descended to "
-            f"{self._low_alt - airport.elevation_ft:,} ft above the airport, then climbed "
+            f"{max(self._low_alt - airport.elevation_ft, 0):,} ft above the airport, then climbed "
             f"{climbed:,} ft without landing."
         )
         self.state = GoAroundState.OPEN
+        self._opened_at = event.t_position
         return [self._slot.open(event, t_start=self._low_t, reason=reason, callsign=callsign)]
 
     def _find_low_approach(self, event: PositionEvent) -> _Approach | None:
@@ -321,6 +364,8 @@ class GoAroundRule:
         alt, track = event.alt_baro_ft, event.track_deg
         if alt is None or track is None or self.airports is None:
             return None
+        if event.vrate_fpm is None or event.vrate_fpm >= 0:
+            return None  # not descending: a take-off climb-out, or level flight
         best: tuple[float, _Approach] | None = None
         for airport in self.airports.near(event.lat, event.lon):
             if alt - airport.elevation_ft >= GA_LOW_AGL_FT:
@@ -347,3 +392,4 @@ class GoAroundRule:
         self.state = GoAroundState.IDLE
         self._approach = None
         self._low_t = None
+        self._opened_at = None

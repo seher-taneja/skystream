@@ -186,6 +186,66 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  # Kafka positions.v1 -> the four detection rules -> Kafka alerts.v1. On start it rewinds 15
+  # minutes to rebuild its in-memory state. The OurAirports files are mounted, not baked in.
+  detectors:
+    profiles: ["detectors", "pipeline"]
+    build:
+      context: ..
+      dockerfile: ingest/Dockerfile
+    command: ["python", "-m", "skystream_ingest.detector_service"]
+    mem_limit: 256m   # state is about 10 reports for each of ~10,000 aircraft: see the memory metric
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      AIRPORTS_CSV: /data/ourairports/airports.csv
+      RUNWAYS_CSV: /data/ourairports/runways.csv
+      DETECTORS_METRICS_HOST: 0.0.0.0   # inside the container; the port below is Mac-only
+    ports:
+      - "127.0.0.1:8003:8003"   # /metrics and /healthz, reachable from the Mac only
+    volumes:
+      - ../data/ourairports:/data/ourairports:ro
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8003/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+  # Kafka alerts.v1 -> the alerts table (upsert by alert_id; an old state never overwrites a newer one).
+  alert-writer:
+    profiles: ["alerts", "pipeline"]
+    build:
+      context: ..
+      dockerfile: ingest/Dockerfile
+    command: ["python", "-m", "skystream_ingest.alert_writer"]
+    mem_limit: 100m
+    env_file:
+      - ../.env   # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB (never baked into the image)
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      POSTGRES_HOST: timescaledb
+      ALERT_WRITER_METRICS_HOST: 0.0.0.0   # inside the container; the port below is Mac-only
+    ports:
+      - "127.0.0.1:8004:8004"   # /metrics and /healthz, reachable from the Mac only
+    depends_on:
+      kafka:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8004/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
 volumes:
   kafka-data:
   redis-data:

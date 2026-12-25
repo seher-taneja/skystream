@@ -1,11 +1,12 @@
 """The alert record the detectors produce. The JSON Schema (alert.v1.json) is the contract."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, Self, cast
 
 from skystream_ingest.events import PositionEvent
-from skystream_ingest.timestamps import format_utc
+from skystream_ingest.timestamps import format_utc, parse_utc
 
 AlertKind = Literal["emergency_squawk", "rapid_descent", "go_around", "holding"]
 Severity = Literal["high", "medium", "low"]
@@ -42,6 +43,25 @@ class Alert:
     lat: float | None
     lon: float | None
     reason: str  # one sentence saying exactly why the alert fired
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> Self:
+        """Build an alert from an already schema-validated dict (see alert_writer.decode_alert)."""
+        closed = data.get("t_closed")
+        return cls(
+            alert_id=data["alert_id"],
+            kind=cast(AlertKind, data["kind"]),
+            severity=cast(Severity, data["severity"]),
+            status=cast(Status, data["status"]),
+            icao24=data["icao24"],
+            callsign=data.get("callsign"),
+            t_start=parse_utc(data["t_start"]),
+            t_updated=parse_utc(data["t_updated"]),
+            t_closed=None if closed is None else parse_utc(closed),
+            lat=None if data.get("lat") is None else float(data["lat"]),
+            lon=None if data.get("lon") is None else float(data["lon"]),
+            reason=data["reason"],
+        )
 
     def to_dict(self) -> dict[str, Any]:
         """JSON-ready dict in schema order (alert.v1)."""

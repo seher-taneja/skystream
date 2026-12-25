@@ -127,6 +127,21 @@
   airports, 22,592 runway ends, 0.3 s. NOT run by Claude: ruff, mypy on Python 3.14, CI.
   Not yet done: running the detectors on the recorded day and counting good and false alerts.
 
+- 5b verified: CI run #14 (commit 5ae6356) green (ruff, mypy, pytest incl. the detector tests).
+
+- Milestone 5 / Prompt 5c written (2026-12-25, tests run only in Claude's workspace): the
+  detectors service (detector_service.py: positions.v1 -> engine -> alerts.v1, publish then
+  commit, forgets aircraft by stream time, state-size and memory metrics on :8003),
+  kafka_detect_io.py (consumer that rewinds 15 minutes on every partition assignment, alert
+  producer), the alert-writer (alert_writer.py + pg_alert_store.py: upsert by alert_id that only
+  moves forward, dead letters, :8004), detect_metrics.py, replay_alerts.py (offline replay of
+  recorded files, review CSV and a --tally of your verdicts), compose services `detectors` and
+  `alert-writer`, ADR-004 second half. Tests: fakes for both services, the upsert rule against a
+  real database, and a real-Kafka test that restarts the detectors mid-flight (no alert lost or
+  duplicated). 393 tests pass in Claude's workspace (Python 3.13). NOT run by Claude: aiokafka
+  rebalance listener and offsets_for_times on Kafka 4.4, asyncpg upsert, the integration tests,
+  Docker, ruff, mypy with the real libraries.
+
 ## Next
 - Seher (4a): `cd ingest && pip install -e ".[dev]" && ruff check --fix . && ruff format . &&
   mypy && pytest` (also with `REDIS_HOST=localhost`), start the service, run the GEOSEARCH and
@@ -152,6 +167,12 @@
 - Then milestone 1 (next prompt).
 
 ## Open questions
+- 5c defaults chosen by Claude: rewind is always 15 minutes (not min with the committed offset);
+  alerts are published again during the rewind (stable IDs + upsert make that harmless); alerts
+  share the dead-letter topic positions.dlq; detectors get mem_limit 256m (not the 100m of the
+  other services) because the history of ~10,000 aircraft may need it: read
+  skystream_detectors_process_resident_memory_bytes and history_reports after a few hours and set
+  the real limit; an "updated" record is published for every report of an open alert.
 - 5b: airports loaded are large/medium/small airports with an elevation and an open paved runway
   end that has a position and a heading (9,178, not the design's "about 4,000"); holding keeps its
   own thinned track instead of the shared deque; go-around is silent for 5 minutes after a report
@@ -197,3 +218,9 @@
   amd64 images (needs the server or CI).
 - Other open items at the bottom of docs/versions.md.
 - Design says Spring Boot 4.2 released Nov 19; endoflife.date says Nov 30.
+
+### Detector tuning after first replay (5c follow-up)
+- Replay of the recorded day: 2,313 alerts before tuning, 370 after (go-around 2,101 to 288,
+  holding 168 to 40, rapid descent 2 to 0, squawk 42 unchanged). Review file: alerts-review.csv.
+- Open: 9 squawk-7500 alerts in a day look implausible (review by hand); GA touch-and-goes still
+  count as go-arounds; 60 s spacing can skip a go-around low point.

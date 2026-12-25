@@ -13,7 +13,9 @@ from datetime import datetime, timedelta
 
 from skystream_ingest.airports import AirportIndex
 from skystream_ingest.alerts import Alert
+from skystream_ingest.config import DEFAULT_FOCUS
 from skystream_ingest.events import PositionEvent
+from skystream_ingest.geo import BoundingBox
 from skystream_ingest.rapid_descent import RapidDescentRule
 from skystream_ingest.rules import GoAroundRule, HoldingRule, Rule, SquawkRule
 
@@ -27,7 +29,9 @@ class _AircraftState:
 
     __slots__ = ("callsign", "history", "newest", "rules")
 
-    def __init__(self, icao24: str, airports: AirportIndex | None) -> None:
+    def __init__(
+        self, icao24: str, airports: AirportIndex | None, focus: BoundingBox | None
+    ) -> None:
         # the most recent reports: at most 60, none older than 10 minutes before the newest
         self.history: deque[PositionEvent] = deque(maxlen=HISTORY_MAX_REPORTS)
         self.newest: datetime | None = None
@@ -36,21 +40,31 @@ class _AircraftState:
             SquawkRule(icao24),
             RapidDescentRule(icao24),
             GoAroundRule(icao24, airports),
-            HoldingRule(icao24),
+            HoldingRule(icao24, focus),
         )
 
 
 class DetectorEngine:
-    def __init__(self, airports: AirportIndex | None = None) -> None:
+    def __init__(
+        self,
+        airports: AirportIndex | None = None,
+        focus: BoundingBox | None = DEFAULT_FOCUS,
+    ) -> None:
+        """`focus`: the area where holding is judged for world-snapshot data (None = everywhere)."""
         self._airports = airports
+        self._focus = focus
         self._states: dict[str, _AircraftState] = {}
+        self.ignored_reports = 0  # reports skipped because they were not newer (running total)
 
     def process(self, event: PositionEvent) -> list[Alert]:
         """Feed one report. Returns every alert opened, updated or closed because of it."""
         state = self._states.get(event.icao24)
         if state is None:
-            state = self._states[event.icao24] = _AircraftState(event.icao24, self._airports)
+            state = self._states[event.icao24] = _AircraftState(
+                event.icao24, self._airports, self._focus
+            )
         if state.newest is not None and event.t_position <= state.newest:
+            self.ignored_reports += 1
             return []  # older than, or the same as, what was already processed
 
         state.newest = event.t_position
@@ -88,3 +102,7 @@ class DetectorEngine:
     @property
     def tracked_aircraft(self) -> int:
         return len(self._states)
+
+    def kept_reports(self) -> int:
+        """Reports held in the per-aircraft histories (a measure of how much memory state uses)."""
+        return sum(len(state.history) for state in self._states.values())
