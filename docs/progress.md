@@ -235,3 +235,12 @@
   choice (ADR-009); the airports table has no loader yet, so boards return 404 until it is filled;
   springdoc 3.3.1 and the Prometheus dependency name are unconfirmed for Boot 4.2 until the first
   real build and run.
+
+### Milestone 6a verified, 6b written (CI result pending)
+- 6a: CI #18 green (after fixing the unknown-field check in the contract test: Jackson 3 ignores
+  unknown fields by default).
+- 6b: cache-aside for track and board (api/.../cache/), SingleFlight, CircuitBreaker, Jitter, metrics,
+  `skystream.api.cache.enabled` switch. Unit tests: jitter range, 30 simultaneous callers cause one
+  load, breaker states and timing, cache off never touches Redis, Redis failure falls back to the DB.
+- Not yet tested against a real Redis: the Testcontainers tests in 6c do that.
+- Open: breaker thresholds (5 failures / 10 s / open 15 s) are my defaults; measure in Milestone 9.

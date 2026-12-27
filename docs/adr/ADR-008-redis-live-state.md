@@ -70,3 +70,34 @@ group starts at `latest`, since old positions would only be ignored or expire an
   network; revisit before anything is exposed.
 - Invalid messages are counted and skipped (not dead-lettered): Redis is derived state and the
   database path already dead-letters the same messages.
+
+## Second half: the API's cache (Milestone 6b)
+
+The track and airport-board endpoints read TimescaleDB, which is slower than Redis, so the API
+keeps their answers in Redis for a short time (cache-aside).
+
+- **Keys and expiry:** `cache:track:{icao24}:{minutes}` 15 s and `cache:board:{airport}` 20 s, each
+  plus a random 0 to 5 whole seconds (`Jitter`). A promise of "at most 20 seconds old" is simple
+  and enough for these views; invalidating on every new report would empty the cache constantly.
+- **Why jitter:** entries written in the same burst would otherwise expire in the same second and
+  be reloaded together.
+- **Single flight** (`SingleFlight`): when a key is missing and many requests ask for it at once,
+  one loads it from the database and the others wait for that result. It works inside one API
+  instance only; two instances may each load once, which is acceptable. The loader looks in the
+  cache once more before querying, in case another request has just filled it.
+- **Redis is an optimisation, never a requirement.** If caching is switched off
+  (`SKYSTREAM_API_CACHE_ENABLED=false`, used for the on/off measurement), the breaker is open, or
+  Redis fails, the answer comes from the database. A bad cached value (not valid JSON) is
+  ignored and replaced.
+- **Circuit breaker** (`CircuitBreaker`, hand-written, about 50 lines): 5 Redis failures within
+  10 s open it; while open, Redis is not tried (15 s); then one probe request decides whether it
+  closes. A hand-written breaker was chosen over Resilience4j to keep it short enough to explain
+  line by line.
+- **Not covered by the breaker:** the live endpoints (box, one aircraft, callsign search) read
+  only from Redis and have no database fallback, so a Redis outage gives HTTP 503 there. The
+  design's "the map keeps working from the API's memory" is provided by the WebSocket service in
+  Milestone 7.
+- **Metrics:** `skystream_api_cache_requests_total{endpoint,result}` with result hit, miss, bypass
+  or error; `skystream_api_cache_fallbacks_total{endpoint}`; gauge
+  `skystream_api_redis_breaker_open` (1 while Redis is being skipped).
+- **Not cached:** errors (an unknown airport is a 404 thrown by the loader, never stored).
