@@ -244,3 +244,11 @@
   load, breaker states and timing, cache off never touches Redis, Redis failure falls back to the DB.
 - Not yet tested against a real Redis: the Testcontainers tests in 6c do that.
 - Open: breaker thresholds (5 failures / 10 s / open 15 s) are my defaults; measure in Milestone 9.
+
+### Milestone 6b verified, 6c written (CI result pending)
+- 6b: CI #19 green.
+- 6c: web-layer tests (Problem Details for every bad input), Testcontainers integration tests against
+  real Redis and TimescaleDB (cache miss then hit, cache off never touches Redis, Redis frozen
+  mid-test falls back to the database, OpenAPI lists all six endpoints, alerts, board, live endpoints).
+- Not run locally (no Docker or Spring downloads in my sandbox): expect fix rounds after the first CI run.
+- Open: airports table still has no loader (boards need one for real data).

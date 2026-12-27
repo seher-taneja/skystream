@@ -51,3 +51,20 @@ the read endpoints; caching (6b) and the full test suite (6c) follow.
   (`com.fasterxml.jackson.annotation`) keep their old package.
 - The board rule is an approximation (a 10-minute window, no schedule data); it is labelled as
   derived from positions, not from flight plans.
+
+## Tests (Milestone 6c)
+
+- **Unit tests** (plain JUnit and AssertJ, no Spring): box parsing, input rules, board rule, Redis
+  hash reading, jitter, single flight, circuit breaker, cache-aside with a fake store.
+- **Web-layer tests** (`ApiWebTest`): the real controllers, services and error handler with
+  in-memory stores, through MockMvc in standalone mode. Chosen over `@WebMvcTest` because Spring
+  Boot 4 moved the test annotations into new modules, and this needs only spring-test.
+- **Integration tests** (`ApiIntegrationTest`, `ApiCacheOffIntegrationTest`,
+  `ApiRedisOutageIntegrationTest`): the whole application against real Redis 8.12.2 and
+  TimescaleDB (the compose images) started by Testcontainers core. The database gets the
+  repository's own migration files (the fifth, a continuous aggregate, is skipped because it cannot
+  run inside a transaction and the API does not use it). The outage test freezes its own Redis with
+  Docker "pause" and checks: history endpoints still answer from the database, the breaker opens,
+  live endpoints give 503 Problem Details, and caching resumes after Redis returns.
+- **Kafka** is not started in these tests: the API has no Kafka listener until Milestone 7.
+- Pins: Testcontainers 2.0.5, JUnit 6.1.3, AssertJ 3.27.7 (docs/versions.md).
