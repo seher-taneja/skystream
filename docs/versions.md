@@ -18,9 +18,9 @@ may exist; re-check before the first install. **open** = not yet confirmed (see 
 | Gradle | 9.9.4 | 2026-12-10 | https://endoflife.date/gradle | confirmed; Boot 4.2 minimum Gradle not checked |
 | Node.js (LTS, Krypton line) | 24.24.0 | 2026-12-07 | https://nodejs.org/en/about/previous-releases | confirmed |
 | React | 19.3.1 | 2026-10-14 | https://endoflife.date/react | confirmed |
-| Vite | 8.3.5 | 2026-10 | https://github.com/vitejs/vite/releases/latest | stale (Oct) |
+| Vite | 8.3.7 | 2026-11-09 | https://registry.npmjs.org/vite | confirmed 2026-12-31; was 8.3.5, which has a critical flaw in the dev server (GHSA-p4f5-76q4-ffq7, 8.3.0 to 8.3.6) |
 | TypeScript | 6.0.3 | 2026 | installed via npm on 2026-12-21; see compatibility notes | confirmed (works with typescript-eslint 8.77.0) |
-| MapLibre GL JS | 6.16.0 | 2026-10-25 | https://github.com/maplibre/maplibre-gl-js/releases/latest | stale (Oct) |
+| MapLibre GL JS | 6.16.0 | 2026-10-25 | https://registry.npmjs.org/maplibre-gl | installed 2026-12-31, no known flaws; 6.23.1 is newer |
 | Apache Kafka | 4.4.0 | 2026-10-22 | https://kafka.apache.org/community/downloads/ | confirmed; image arm64 confirmed, amd64 open |
 | PostgreSQL 18 + TimescaleDB | PG 18.7, TimescaleDB 2.32.3 | PG 2026-11-09 | https://hub.docker.com/r/timescale/timescaledb-ha/tags?name=pg18 and https://endoflife.date/postgresql | confirmed |
 | Redis | 8.12.2 | 2026-12-08 | https://endoflife.date/redis | confirmed; image arm64 confirmed, amd64 open |
@@ -64,6 +64,16 @@ may exist; re-check before the first install. **open** = not yet confirmed (see 
 
 Actions are pinned to a major tag, not a commit SHA. Web tools (vitest, eslint,
 typescript-eslint) are pinned exactly by `web/package-lock.json`, once it is generated.
+
+## Web tooling (added with Milestone 8, all from registry.npmjs.org on 2026-12-31)
+
+| Tool | Pin | Used for |
+|---|---|---|
+| @vitejs/plugin-react | 6.4.0 | React in Vite |
+| @playwright/test | 1.66.1 | browser tests |
+| @axe-core/playwright | 4.14.1 | accessibility checks |
+| eslint-plugin-react-hooks | 7.1.1 | lint rules for React |
+| @types/react, react-dom, node, geojson | in web/package-lock.json | types |
 
 ## Compatibility notes
 

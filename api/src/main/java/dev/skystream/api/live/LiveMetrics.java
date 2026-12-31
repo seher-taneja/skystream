@@ -17,10 +17,12 @@ final class LiveMetrics {
     static final String DISCONNECTS = "skystream_api_live_forced_disconnects";
     static final String BAD_EVENTS = "skystream_api_live_bad_events";
     static final String SERVER_DELAY = "skystream_api_live_server_delay";
+    static final String BROWSER_DELAY = "skystream_api_live_browser_delay";
     static final String PING = "skystream_api_live_ping_round_trip";
 
     private final MeterRegistry registry;
     private final Timer serverDelay;
+    private final Timer browserDelay;
     private final Timer ping;
     private final Counter skipped;
 
@@ -28,6 +30,8 @@ final class LiveMetrics {
         this.registry = registry;
         // t_sent minus t_received: SkyStream's own delay, without the source's polling interval.
         this.serverDelay = histogram(SERVER_DELAY);
+        // t_received to arrival in the browser, as the browsers measured it (a sample).
+        this.browserDelay = histogram(BROWSER_DELAY);
         this.ping = histogram(PING);
         this.skipped = registry.counter(SKIPPED);
     }
@@ -51,6 +55,10 @@ final class LiveMetrics {
 
     void serverDelay(Duration delay) {
         serverDelay.record(delay);
+    }
+
+    void browserDelay(Duration delay) {
+        browserDelay.record(delay);
     }
 
     void ping(Duration roundTrip) {

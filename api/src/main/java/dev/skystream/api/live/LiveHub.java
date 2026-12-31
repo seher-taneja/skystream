@@ -78,8 +78,10 @@ final class LiveHub {
                     Duration trip = Duration.between(p.serverTime(), clock.instant());
                     if (!trip.isNegative() && trip.compareTo(MAX_PING) <= 0) { // else not a real pong
                         metrics.ping(trip);
+                        client.roundTrip(trip);
                     }
                 }
+                case Protocol.Delays d -> d.delays().forEach(metrics::browserDelay);
             }
         } catch (InvalidRequestException e) {
             client.errorSoon(e.getMessage());

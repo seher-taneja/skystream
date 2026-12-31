@@ -120,6 +120,10 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Opens the built page in a real browser, with a played API: map, table, alerts, keyboard,
+      # reconnecting, and accessibility checks with axe.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
 
   database:
     name: Database migrations

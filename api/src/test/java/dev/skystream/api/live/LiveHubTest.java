@@ -279,6 +279,34 @@ class LiveHubTest {
         var timer = registry.get(LiveMetrics.PING).timer();
         assertThat(timer.count()).isEqualTo(1);
         assertThat(timer.totalTime(TimeUnit.MILLISECONDS)).isEqualTo(35);
+
+        assertThat(last(b, "ping").has("round_trip_ms")).isFalse(); // the first ping had none to tell
+        hub.pingAll();
+        hub.tick();
+        assertThat(last(b, "ping").path("round_trip_ms").doubleValue()).isEqualTo(35.0);
+    }
+
+    @Test
+    void browser_delays_are_recorded_in_their_own_histogram() {
+        LiveClient client = hub.connect(new FakeBrowser());
+        hub.onMessage(client, "{\"type\":\"delays\",\"delays_ms\":[120, 80.5]}");
+        var timer = registry.get(LiveMetrics.BROWSER_DELAY).timer();
+        assertThat(timer.count()).isEqualTo(2);
+        assertThat(timer.totalTime(TimeUnit.MILLISECONDS)).isEqualTo(200.5);
+    }
+
+    @Test
+    void states_filled_in_from_redis_are_marked_so_browsers_do_not_measure_them() {
+        FakeBrowser b = browser(hub);
+        map.fill(position("a00001", 30.2, -97.7, T0));
+        hub.onPosition(position("a00002", 30.3, -97.7, T0));
+        hub.tick();
+        assertThat(ids(last(b, "delta").path("upserts"))).containsExactly("a00001", "a00002");
+        assertThat(last(b, "delta").path("filled").size()).isEqualTo(1);
+        assertThat(last(b, "delta").path("filled").get(0).stringValue()).isEqualTo("a00001");
+        hub.onPosition(position("a00002", 30.4, -97.7, T0.plusSeconds(5)));
+        hub.tick();
+        assertThat(last(b, "delta").has("filled")).isFalse();
     }
 
     @Test
@@ -291,7 +319,13 @@ class LiveHubTest {
                 "{\"type\":\"viewport\",\"bbox\":[1,2,\"3\",4]}",
                 "{\"type\":\"viewport\",\"bbox\":[1e999,0,1,1]}",
                 "{\"type\":\"viewport\",\"bbox\":[-100,0,100,50]}",
-                "{\"type\":\"pong\",\"server_time\":\"yesterday\"}")) {
+                "{\"type\":\"pong\",\"server_time\":\"yesterday\"}",
+                "{\"type\":\"delays\"}",
+                "{\"type\":\"delays\",\"delays_ms\":[]}",
+                "{\"type\":\"delays\",\"delays_ms\":[-1]}",
+                "{\"type\":\"delays\",\"delays_ms\":[1e999]}",
+                "{\"type\":\"delays\",\"delays_ms\":[\"5\"]}",
+                "{\"type\":\"delays\",\"delays_ms\":[" + "1,".repeat(20) + "1]}")) {
             int before = b.ofType("error").size();
             hub.onMessage(client, bad);
             hub.tick();

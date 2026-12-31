@@ -272,3 +272,19 @@
   not quite ended (reproduced 4 times in 3,000 runs; 0 in 5,000 after the fix); (2) Gitleaks took the
   public example WebSocket key of RFC 6455 for a secret. The test now makes a random one, and
   .gitleaksignore lists the old commit, because the scan reads the whole history. CI result pending.
+
+- Milestone 7 DONE in CI after the fix (reported green by Seher, 2026-12-31).
+
+### Milestone 8 written: the web page (8a and 8b; CI result pending)
+- web/: map, accessible table, alert log, announcements, reconnecting, clock offset and delay samples.
+  ADR-011. API: round_trip_ms in pings, `filled` in deltas, `delays` messages and the histogram
+  skystream_api_live_browser_delay (ADR-010 updated). New: `make pipeline`, `make api`, `make web`.
+- Tests: 18 unit tests, 13 browser tests incl. axe at two widths, all pass in Claude's workspace (Node
+  22, Chromium of a slightly older Playwright); CI uses Node 24 and the matching browser.
+- Also run there once: the page against the real API, a real Kafka broker and Redis with 300 simulated
+  aircraft. NOT seen by Claude: the real background map (tiles blocked there), live OpenSky data.
+- Vite pinned to 8.3.7 instead of 8.3.5 because of a critical security flaw (versions.md).
+- Next, Seher: `make up pipeline`, `make api`, `make web`, look at http://localhost:5173; try it with only
+  the keyboard and with VoiceOver (Cmd+F5) and note what you fix; screenshots for the README; read ADR-011.
+- Open: grey after 3 min, "Data delayed" after 4 min and the 40 s silence limit are Claude's defaults. The
+  airports table still has no loader (airport boards are not used by the page).

@@ -15,6 +15,10 @@ WebSocket") fixes the protocol and the 250 ms rhythm. This record explains how i
 `error` (added, so a bad message is explained instead of ignored). An alert has the fields of
 schemas/alert.v1.json, so its ID is `alert_id` (the design's example shortens it to `id`).
 
+**Added in Milestone 8** to measure the delay up to the browser: `ping` carries `round_trip_ms` of the
+previous ping, a `delta` lists in `filled` the aircraft whose state came from Redis (old, so not to be
+measured), and the browser sends `delays` (`delays_ms`, at most 20 numbers) every 10 s.
+
 **One live map per API instance.** `LiveMap` is a `ConcurrentHashMap` updated with `merge`. Merge
 compares and stores in one atomic step per aircraft, so racing threads can never put an older
 position back. A 1-degree grid narrows a view to a few squares; the exact position is then checked.
@@ -55,12 +59,14 @@ The API passes on only a newer state of each alert ID, so nobody is told twice.
 
 - Alerts go to every browser, not only to those looking at that place. They are rare.
 - Every restart leaves an unused consumer group in Kafka; Kafka removes it after 7 days.
-- A browser may ask for at most 10 by 10 degrees, as in the REST API. Milestone 8 must decide what
-  the page does when the user zooms out further.
+- A browser may ask for at most 10 by 10 degrees, as in the REST API. Zoomed out further, the page
+  asks the user to zoom in (ADR-011).
+- Browser delays are what browsers claim. Anyone can send false ones, so use them for measuring in
+  Milestone 9 with our own browsers, never for a decision the API makes.
 - `server_delay` runs from t_received to the moment of sending. It leaves out the source's polling
   interval, and the network to the browser.
 - Metrics: `skystream_api_live_*` (clients, aircraft, messages by type, skipped ticks, forced
-  disconnects, bad events, server_delay and ping_round_trip histograms).
+  disconnects, bad events, server_delay, browser_delay and ping_round_trip histograms).
 
 ## Tests
 

@@ -42,6 +42,7 @@ final class LiveClient {
     private final AtomicBoolean busy = new AtomicBoolean();
     private final AtomicBoolean closed = new AtomicBoolean();
     private volatile long sentVersion = -1;
+    private volatile Duration lastRoundTrip;
 
     private GeoBox view;                                       // flush only
     private Map<String, Long> sent = new HashMap<>();          // flush only: icao24 -> change number
@@ -70,6 +71,10 @@ final class LiveClient {
 
     void pingSoon() {
         pingDue.set(true);
+    }
+
+    void roundTrip(Duration trip) {
+        lastRoundTrip = trip;
     }
 
     void errorSoon(String message) {
@@ -124,7 +129,7 @@ final class LiveClient {
                 sendDelta();
             }
             if (pingDue.getAndSet(false)) {
-                send("ping", Protocol.ping(clock.instant()));
+                send("ping", Protocol.ping(clock.instant(), lastRoundTrip));
             }
         } finally {
             busy.set(false);
@@ -175,7 +180,9 @@ final class LiveClient {
         if (!changed.isEmpty() || !removes.isEmpty()) {
             Instant now = clock.instant();
             send("delta", Protocol.delta(
-                    changed.stream().map(LiveMap.Entry::position).toList(), removes, now));
+                    changed.stream().map(LiveMap.Entry::position).toList(), removes,
+                    changed.stream().filter(e -> !e.fromStream())
+                            .map(e -> e.position().icao24()).toList(), now));
             for (LiveMap.Entry e : changed) {
                 if (e.fromStream()) { // not for old states filled in from Redis
                     Duration delay = Duration.between(Instant.parse(e.position().tReceived()), now);
