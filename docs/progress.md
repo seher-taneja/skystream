@@ -298,3 +298,16 @@
 - Open: an alert stays open in the database when its rule changes or the detectors are off for more than
   15 minutes. Emergency squawk (57) and holding (158) in the same five hours are not reviewed yet.
 - Next: Milestone 9. Longest unbroken recording: 2026-12-30, 19 to 24 UTC (five hours).
+
+### Milestone 9 tools written: load tests (9a and 9b); the measuring itself is Seher's
+- loadtest/run.py (freshness, cache, resilience, quick), k6 script, README, ADR-013. ingest: verify_run.py
+  (Kafka against the database), airports_db.py (fills the airports table, so boards work: `make pipeline`
+  runs it), replay --duration-s and exact pacing. API image (api/Dockerfile) and an `api` compose service.
+- Bug found and fixed: retries never ran in the db-writer, state-cache and detectors when started as
+  services (two copies of the exception classes; ADR-013). Good interview story: write it in the build log.
+- 467 Python tests pass in Claude's workspace. The tools ran there from start to end with a real Kafka, Redis,
+  Postgres (without TimescaleDB), API and k6 as plain processes, NOT in Docker: the first `quick` run on the
+  Mac is the first real test of the images and compose files. Numbers from that workspace (2 CPUs) mean
+  nothing for the CV.
+- Seen there: at 50x the state-cache fell behind first, and the detectors needed 294 MB (limit 256 MB).
+- Next, Seher: `python3 loadtest/run.py quick`, then `all`; commit loadtest/results/; give the numbers to Dad.

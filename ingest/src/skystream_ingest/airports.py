@@ -67,7 +67,7 @@ class AirportIndex:
         return found
 
 
-def _float(text: str) -> float | None:
+def parse_float(text: str) -> float | None:
     try:
         return float(text) if text.strip() else None
     except ValueError:
@@ -84,9 +84,9 @@ def _runway_ends(row: dict[str, str]) -> list[RunwayEnd]:
     for judging an approach)."""
     ends: list[RunwayEnd] = []
     for side in ("le", "he"):
-        lat = _float(row.get(f"{side}_latitude_deg", ""))
-        lon = _float(row.get(f"{side}_longitude_deg", ""))
-        heading = _float(row.get(f"{side}_heading_degT", ""))
+        lat = parse_float(row.get(f"{side}_latitude_deg", ""))
+        lon = parse_float(row.get(f"{side}_longitude_deg", ""))
+        heading = parse_float(row.get(f"{side}_heading_degT", ""))
         if lat is None or lon is None or heading is None:
             continue
         if not (-90 <= lat <= 90 and -180 <= lon <= 180):
@@ -105,8 +105,11 @@ def load_airports(airports_csv: Path, runways_csv: Path) -> list[Airport]:
     with airports_csv.open(newline="", encoding="utf-8") as handle:
         candidates: dict[str, tuple[str, float, float, int]] = {}
         for row in csv.DictReader(handle):
-            lat, lon = _float(row.get("latitude_deg", "")), _float(row.get("longitude_deg", ""))
-            elevation = _float(row.get("elevation_ft", ""))
+            lat, lon = (
+                parse_float(row.get("latitude_deg", "")),
+                parse_float(row.get("longitude_deg", "")),
+            )
+            elevation = parse_float(row.get("elevation_ft", ""))
             if row.get("type") not in AIRPORT_TYPES or None in (lat, lon, elevation):
                 continue
             assert lat is not None and lon is not None and elevation is not None

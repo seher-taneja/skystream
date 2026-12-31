@@ -75,6 +75,13 @@ typescript-eslint) are pinned exactly by `web/package-lock.json`, once it is gen
 | eslint-plugin-react-hooks | 7.1.1 | lint rules for React |
 | @types/react, react-dom, node, geojson | in web/package-lock.json | types |
 
+## Images added with Milestone 9 (seen on Docker Hub 2026-12-31, arm64 and amd64)
+
+| Image | Used for |
+|---|---|
+| `eclipse-temurin:25.0.5.1_2-jre-noble` | runs the API (api/Dockerfile) |
+| `grafana/k6:2.3.0` | simulated users (loadtest/compose.yaml) |
+
 ## Compatibility notes
 
 - **TypeScript 6.0.3, not 7.0.2.** typescript-eslint 8.77.0 (peer range <6.1.0) does not

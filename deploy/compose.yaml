@@ -246,6 +246,69 @@ services:
       start_period: 20s
     restart: unless-stopped
 
+  # One-shot job: fills the airports and runways tables, which the airport boards need.
+  airports:
+    profiles: ["api", "pipeline"]
+    build:
+      context: ..
+      dockerfile: ingest/Dockerfile
+    command:
+      - python
+      - -m
+      - skystream_ingest.airports_db
+      - /data/ourairports/airports.csv
+      - /data/ourairports/runways.csv
+    env_file:
+      - ../.env
+    environment:
+      POSTGRES_HOST: timescaledb
+    volumes:
+      - ../data/ourairports:/data/ourairports:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  # The Java API in a container, with the memory limit of the design's budget. For development
+  # `make api` (Gradle on the Mac) is quicker. Build the jar first: cd api && gradle bootJar
+  api:
+    profiles: ["api"]
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    mem_limit: 550m
+    env_file:
+      - ../.env   # POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB (never baked into the image)
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      POSTGRES_HOST: timescaledb
+      REDIS_HOST: redis
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      timescaledb:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # The image has no curl; bash can open a connection by itself.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/8080 &&
+          printf 'GET /actuator/health/liveness HTTP/1.0\r\n\r\n' >&3 && grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    restart: unless-stopped
+
 volumes:
   kafka-data:
   redis-data:

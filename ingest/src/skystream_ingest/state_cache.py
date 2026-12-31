@@ -303,4 +303,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    # Start the imported copy of this file, not this one: see tests/test_run_as_module.py.
+    from skystream_ingest import state_cache
+
+    sys.exit(state_cache.main())

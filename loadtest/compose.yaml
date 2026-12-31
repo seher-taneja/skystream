@@ -1,0 +1,27 @@
+# Added to deploy/compose.yaml by loadtest/run.py, always as the separate project "skystream-load"
+# with its own empty volumes, so that a test never touches the real data.
+# Paths are relative to deploy/ (the folder of the first compose file).
+services:
+  api:
+    environment:
+      SKYSTREAM_API_CACHE_ENABLED: "${LOADTEST_CACHE:-true}"
+
+  # Runs the replay tool and the checker. No memory limit: it is not part of the product.
+  tool:
+    profiles: ["tools"]
+    build:
+      context: ..
+      dockerfile: ingest/Dockerfile
+    env_file:
+      - ../.env
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      POSTGRES_HOST: timescaledb
+    volumes:
+      - ../data:/data:ro
+
+  k6:
+    profiles: ["tools"]
+    image: grafana/k6:2.3.0
+    volumes:
+      - ../loadtest/k6:/k6:ro

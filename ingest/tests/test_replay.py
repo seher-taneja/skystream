@@ -103,3 +103,37 @@ def test_the_command_line_rejects_a_bad_speed_and_missing_files(tmp_path: Path) 
     with pytest.raises(SystemExit) as missing:
         main([str(tmp_path / "nope.jsonl.gz")])
     assert missing.value.code == 2
+
+
+class SlowClock(FakeClock):
+    """Every look at the wall clock costs time, like a slow reader or a busy Kafka."""
+
+    def __init__(self, now: datetime, cost_s: float) -> None:
+        super().__init__(now)
+        self.cost_s = cost_s
+
+    def utcnow(self) -> datetime:
+        self.advance(self.cost_s)
+        return super().utcnow()
+
+
+async def test_time_spent_working_does_not_slow_the_replay_down(tmp_path: Path) -> None:
+    path = write(tmp_path / "a.jsonl.gz", [e for t in (0, 10, 20) for e in poll(t, "aaaaaa")])
+    source = ReplaySource([path], speed=1.0, clock=SlowClock(NOW, cost_s=3.0))
+    left = [source.clock.monotonic() async for _ in source.batches()]
+    assert left == [3.0, 13.0, 23.0]  # 10 s apart, not 13
+    assert source.max_late_s == 0.0
+
+
+async def test_a_replay_that_cannot_keep_up_says_how_late_it_was(tmp_path: Path) -> None:
+    path = write(tmp_path / "a.jsonl.gz", [e for t in (0, 10, 20) for e in poll(t, "aaaaaa")])
+    source = ReplaySource([path], speed=10.0, clock=SlowClock(NOW, cost_s=3.0))
+    async for _ in source.batches():
+        pass
+    assert source.max_late_s == pytest.approx(4.0)  # due at 1 and 2 s, ready at 3 and 6 s
+
+
+async def test_a_duration_ends_the_replay_in_real_seconds(tmp_path: Path) -> None:
+    path = write(tmp_path / "a.jsonl.gz", [e for t in (0, 10, 20, 30) for e in poll(t, "aaaaaa")])
+    source = ReplaySource([path], speed=10.0, clock=FakeClock(NOW), duration_s=2.0)
+    assert len(await collect(source)) == 3

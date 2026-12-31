@@ -10,6 +10,7 @@ data/
 **/.ruff_cache
 **/.venv
 web/node_modules
-api/build
+api/build/*
+!api/build/libs
 api/.gradle
 infra/terraform/.terraform
