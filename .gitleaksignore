@@ -1,0 +1,3 @@
+# False alarms, each checked by hand. Format: commit:file:rule:line
+# The public example WebSocket key from RFC 6455, section 1.3, used in a test. Not a secret.
+a556e92de37def96283784c3bc22815ea7182f8e:api/src/test/java/dev/skystream/api/live/LiveWebSocketIntegrationTest.java:generic-api-key:187

@@ -151,14 +151,16 @@ class LiveHubTest {
             int n = i;
             real.onPosition(position("a00001", 30.0 + i / 100.0, -97.7, T0.plusSeconds(i)));
             real.onAlert(alert(i, "open", T0));
-            real.tick();
-            waitFor(() -> fast.ofType("delta").size() == n && fast.ofType("alert").size() == n);
-            if (i == 1) {
-                assertThat(slow.stuck.await(5, TimeUnit.SECONDS)).isTrue();
-            }
+            // Keep ticking, as the real scheduler does: one tick may find a browser that has its
+            // message but whose flush has not quite ended, and then the next tick serves it.
+            waitFor(() -> {
+                real.tick();
+                return fast.ofType("delta").size() == n && fast.ofType("alert").size() == n
+                        && slow.stuck.getCount() == 0;
+            });
         }
         assertThat(slow.received).hasSize(1); // still only the snapshot, while fast got all 20
-        assertThat(registry.counter(LiveMetrics.SKIPPED).count()).isEqualTo(19);
+        assertThat(registry.counter(LiveMetrics.SKIPPED).count()).isGreaterThanOrEqualTo(19);
 
         slow.thaw();
         waitFor(() -> {
@@ -166,6 +168,7 @@ class LiveHubTest {
             return slow.ofType("alert").size() == 20 && !slow.ofType("delta").isEmpty()
                     && latitude(slow) == 30.2;
         });
+        assertThat(fast.ofType("delta")).hasSize(20); // the extra ticks sent nothing twice
         assertThat(slow.ofType("delta")).hasSizeLessThanOrEqualTo(2); // caught up, not replayed
         assertThat(slow.ofType("alert").stream()
                 .map(m -> m.path("alert").path("icao24").stringValue()).toList())

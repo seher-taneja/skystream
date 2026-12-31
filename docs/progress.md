@@ -267,3 +267,8 @@
 - Next: Seher runs ws-watch against the live pipeline, reads ADR-010, then Milestone 8 (web page).
 - Open: views are limited to 10 by 10 degrees, so Milestone 8 needs a rule for zooming out further;
   defaults to confirm: 100 waiting alerts, 10 s send limit, ping every 15 s.
+- First CI run of 7 (commit a556e92): the Testcontainers tests passed; two failures, both in test code, fixed:
+  (1) LiveHubTest ticked only once per step and could wait forever for a browser whose last flush had
+  not quite ended (reproduced 4 times in 3,000 runs; 0 in 5,000 after the fix); (2) Gitleaks took the
+  public example WebSocket key of RFC 6455 for a secret. The test now makes a random one, and
+  .gitleaksignore lists the old commit, because the scan reads the whole history. CI result pending.
