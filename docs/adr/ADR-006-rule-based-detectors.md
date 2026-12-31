@@ -89,3 +89,31 @@ is now treated as a bad reading, and the quiet period after a report on the grou
 Same day: 317 alerts (42 squawk, 235 go-around, 40 holding). Claude's pre-judging of the rows:
 squawk 20 good / 22 unsure; go-around 46 good / 11 false / 178 unsure; holding 5 good / 5 false /
 30 unsure. These are heuristic judgements, not ground truth.
+
+## Go-arounds: airline flights only (2026-12-31, decided by Seher)
+
+On the live page 22 of 24 open alerts were go-arounds, nearly all small aircraft practising
+touch-and-goes. With about a minute between positions, the moment on the ground is never seen, so they
+cannot be told apart from go-arounds. False alarms on that scale bury the real alerts.
+
+The rule now also needs an airline-style callsign (three letters, then a digit: `SWA123`) and a ground
+speed of at least 110 kt in every report while low. Measured on five recorded hours (2026-12-30, 19 to 24
+UTC, 1,331,033 reports, 32,894 aircraft):
+
+| Rule | Go-around alerts |
+|---|---|
+| before | 1,293 |
+| airline-style callsign | 280, mostly flight schools (CXK, LFA, NDU) and the Civil Air Patrol |
+| callsign and at least 110 kt | 8, all airliners at large airports |
+
+Among those 280, the airliners whose track looks like a real go-around never flew below 119 kt; no
+flight-school aircraft stayed above 106 kt. The speed also removes airliners that had landed without
+reporting it (some showed 12 kt).
+
+Rejected: only airports with scheduled service (71 alerts, still mostly schools, and it drops cargo
+airports); ignoring anything that got within 50 ft of the runway (the low point often falls between two
+reports).
+
+Cost: go-arounds of private, military and slow regional aircraft are missed, and an airliner in a strong
+headwind can be (SWA8502, 107 kt). The threshold was chosen on the same five hours it is measured on,
+so check it on other days. The 8 alerts have not been confirmed by hand.

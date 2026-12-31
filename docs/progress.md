@@ -288,3 +288,13 @@
   the keyboard and with VoiceOver (Cmd+F5) and note what you fix; screenshots for the README; read ADR-011.
 - Open: grey after 3 min, "Data delayed" after 4 min and the 40 s silence limit are Claude's defaults. The
   airports table still has no loader (airport boards are not used by the page).
+
+- Milestone 8: CI green and the page works with live data (seen 2026-12-31). VoiceOver check still open.
+- Go-around rule: airline flights only (Seher's decision). 1,293 to 8 alerts on five recorded hours, see
+  ADR-006. 447 Python tests pass in Claude's workspace on 3.14 (25 need Kafka, Redis or a database: CI).
+- Seher: `make pipeline`, close the alerts the old rule left open (command in the chat), then check the 8
+  go-arounds by hand (icao24 and time): QTR4F 19:34, UAE20X 19:41, RPA4511 20:59, RPA4522 21:14,
+  AAL1177 21:41, WMT3UN 21:44, DAL2357 22:19, AAL2293 22:54, all UTC on 2026-12-30.
+- Open: an alert stays open in the database when its rule changes or the detectors are off for more than
+  15 minutes. Emergency squawk (57) and holding (158) in the same five hours are not reviewed yet.
+- Next: Milestone 9. Longest unbroken recording: 2026-12-30, 19 to 24 UTC (five hours).

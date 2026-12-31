@@ -11,6 +11,7 @@ from datetime import timedelta
 
 import pytest
 
+from skystream_ingest.events import PositionEvent
 from tests.synthetic import FAKE_AIRPORT, T0, fly_approach, latest, run
 
 GO_AROUND_SPACINGS = (1, 5)
@@ -134,3 +135,58 @@ def test_an_impossible_altitude_jump_is_bad_data_not_a_go_around(spacing: int) -
         for e in events
     ]
     assert run(broken) == []
+
+
+# ---- only airline flights (Seher's decision, 2026-12-31; ADR-006) ----
+
+
+def approach_as(callsign: str | None) -> list[PositionEvent]:
+    return [replace(e, callsign=callsign) for e in fly_approach("go_around", 5)]
+
+
+@pytest.mark.parametrize("callsign", ["SWA123", "UAL9", "QTR4F", "UAE20X", "BAW1234A"])
+def test_airline_callsigns_raise_an_alert(callsign: str) -> None:
+    assert len(latest(run(approach_as(callsign)))) == 1
+
+
+@pytest.mark.parametrize("callsign", ["N54067", "N1", "CGABC", "DEMDJ", "G08086", "SWA", "UA123"])
+def test_registrations_and_other_callsigns_do_not(callsign: str) -> None:
+    assert run(approach_as(callsign)) == []
+
+
+def test_without_a_callsign_there_is_no_alert() -> None:
+    assert run(approach_as(None)) == []
+
+
+def test_a_callsign_heard_earlier_is_enough() -> None:
+    events = fly_approach("go_around", 5)
+    silent = [replace(e, callsign=None) for e in events[1:]]
+    assert len(latest(run([events[0], *silent]))) == 1
+
+
+def test_a_flight_school_aircraft_with_an_airline_style_callsign_is_too_slow() -> None:
+    events = [replace(e, gs_kt=90.0) for e in approach_as("CXK145")]
+    assert run(events) == []
+
+
+@pytest.mark.parametrize(("slowest_kt", "alerts"), [(109.9, 0), (110.0, 1)])
+def test_one_report_below_110_knots_while_low_is_enough_to_rule_it_out(
+    slowest_kt: float, alerts: int
+) -> None:
+    # an airliner this slow has landed, even if it never reported being on the ground
+    events = fly_approach("go_around", 5)
+    low = min(range(len(events)), key=lambda i: events[i].alt_baro_ft or 10**6)
+    events[low] = replace(events[low], gs_kt=slowest_kt)
+    assert len(latest(run(events))) == alerts
+
+
+def test_slow_reports_before_the_approach_do_not_matter() -> None:
+    events = fly_approach("go_around", 5)
+    assert len(latest(run([replace(events[0], gs_kt=50.0), *events[1:]]))) == 1
+
+
+def test_an_unknown_speed_is_skipped_but_never_knowing_it_means_no_alert() -> None:
+    events = fly_approach("go_around", 5)
+    some = [replace(e, gs_kt=None) if i % 2 else e for i, e in enumerate(events)]
+    assert len(latest(run(some))) == 1
+    assert run([replace(e, gs_kt=None) for e in events]) == []

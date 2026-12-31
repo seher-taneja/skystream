@@ -8,6 +8,7 @@ Every rule is a small state machine with named states and the same two methods:
 Rules keep only a few numbers of their own, so memory stays bounded per aircraft.
 """
 
+import re
 from collections import deque
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -237,6 +238,9 @@ GA_GIVE_UP = timedelta(minutes=5)  # a low approach that neither lands nor climb
 GA_SUPPRESS = timedelta(minutes=10)  # after a report on the ground (landing or take-off roll)
 GA_MIN_CLOSING_NM = 0.5  # while low, the aircraft must get at least this much closer to the runway
 GA_MAX_CLIMB_FPM = 8000  # a faster rise than this between reports is a bad altitude reading
+GA_MIN_SPEED_KT = 110  # an airliner never flies slower than this on a go-around; trainers do
+# An airline's three-letter code and a flight number: SWA123, QTR4F. Not a registration: N54067.
+AIRLINE_CALLSIGN = re.compile(r"[A-Z]{3}[0-9][A-Z0-9]{0,4}")
 GA_OPEN_FOR = timedelta(minutes=3)  # an open go-around alert is closed this long after it opened
 
 
@@ -267,6 +271,11 @@ class GoAroundRule:
     take-off climb-out from a runway would look like a go-around (on the recorded day, 7 in 10
     of the first version's alerts were departures).
 
+    Only airline flights (Seher's decision, see ADR-006): the callsign is an airline code with a
+    flight number, and no report while low is slower than 110 kt. The callsign alone is not
+    enough, because flight schools use such codes too (CXK145), but their aircraft are slow. A
+    speed below 110 kt also gives away an airliner that has landed without reporting it.
+
     States: idle -> low (entered when all of the first conditions hold) -> open (climbed 500 ft,
     having closed in on the runway) -> idle again (a report on the ground, 10 nm from the
     threshold, or 3 minutes after the alert opened). `low` drops back to idle on a report on the
@@ -284,6 +293,7 @@ class GoAroundRule:
         "_low_t",
         "_opened_at",
         "_slot",
+        "_slowest_kt",
         "_suppress_until",
         "airports",
         "state",
@@ -299,6 +309,7 @@ class GoAroundRule:
         self._opened_at: datetime | None = None
         self._entry_nm = 0.0  # distance to the threshold when the aircraft first got low
         self._closest_nm = 0.0  # closest it has been to the threshold since
+        self._slowest_kt: float | None = None  # while low; None = no speed reported yet
         self._suppress_until: datetime | None = None
 
     def step(self, event: PositionEvent, callsign: str | None) -> list[Alert]:
@@ -318,6 +329,7 @@ class GoAroundRule:
                 self._approach = approach
                 self._low_alt = alt
                 self._low_t = event.t_position
+                self._slowest_kt = event.gs_kt
                 self._entry_nm = self._closest_nm = haversine_nm(
                     event.lat, event.lon, approach.runway.lat, approach.runway.lon
                 )
@@ -337,6 +349,9 @@ class GoAroundRule:
             return [self._slot.update(event, callsign)]
 
         # low
+        if event.gs_kt is not None:
+            known = self._slowest_kt
+            self._slowest_kt = event.gs_kt if known is None else min(known, event.gs_kt)
         if event.t_position - self._low_t > GA_GIVE_UP and alt is not None and alt >= self._low_alt:
             self._reset()
             return []
@@ -353,6 +368,10 @@ class GoAroundRule:
             return []  # e.g. 1,250 ft to 33,500 ft in a minute: a wrong reading, not a climb
         if self._entry_nm - self._closest_nm < GA_MIN_CLOSING_NM:
             return []  # it never closed in on the runway: not an approach
+        if callsign is None or not AIRLINE_CALLSIGN.fullmatch(callsign):
+            return []  # not an airline flight
+        if self._slowest_kt is None or self._slowest_kt < GA_MIN_SPEED_KT:
+            return []  # a small aircraft, or one that is on the runway
         airport = self._approach.airport
         reason = (
             f"Went around at {airport.ident} runway {runway.ident}: descended to "

@@ -244,7 +244,7 @@ When detector state gets too large to rebuild from a 15-minute replay, or the wo
 
 - Emergency squawk: squawk is 7500, 7600 or 7700 in two reports in a row. Severity high. Closes when the code returns to normal for two reports.
 - Rapid descent: vertical rate below −5,000 feet per minute, above 10,000 feet, sustained over at least 30 seconds of reports. Severity high.
-- Go-around: aircraft within 10 nautical miles of a runway threshold, heading within 20 degrees of the runway direction, gets below 1,000 feet above the airport, then climbs at least 500 feet above its lowest point without ever reporting on the ground. Runway ends, headings and airport elevation come from the free OurAirports dataset. Severity medium.
+- Go-around: aircraft within 10 nautical miles of a runway threshold, heading within 20 degrees of the runway direction, gets below 1,000 feet above the airport, then climbs at least 500 feet above its lowest point without ever reporting on the ground. Runway ends, headings and airport elevation come from the free OurAirports dataset. Severity medium. Airline flights only (decided 2026-12-31 after seeing live data, see ADR-006): airline-style callsign, and never slower than 110 knots while low.
 - Holding: the aircraft's track turns through a total of 360 degrees or more within 8 minutes while staying within 10 nautical miles of one point, above 3,000 feet. Severity low. Focus area or receiver data only.
 
 **Finding nearby airports quickly**
