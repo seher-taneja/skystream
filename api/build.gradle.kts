@@ -28,6 +28,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
     implementation("org.springframework.boot:spring-boot-starter-kafka")
+    implementation("org.springframework.boot:spring-boot-starter-websocket")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("io.micrometer:micrometer-registry-prometheus")
     // springdoc 3.3.x is the line built for Spring Boot 4.2 (see docs/versions.md).
@@ -36,6 +37,8 @@ dependencies {
 
     // spring-test (MockMvc), @SpringBootTest; the tests use Testcontainers' core module only.
     testImplementation("org.springframework.boot:spring-boot-starter-test")
+    // A real Kafka broker inside the test JVM (@EmbeddedKafka), for the live-updates test.
+    testImplementation("org.springframework.kafka:spring-kafka-test")
     testImplementation("org.testcontainers:testcontainers")
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.assertj:assertj-core")

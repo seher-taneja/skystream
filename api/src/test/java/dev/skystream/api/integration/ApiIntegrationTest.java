@@ -23,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
  * The whole application against real Redis and TimescaleDB: live endpoints from Redis, history
  * endpoints from the database, the cache (a miss, then a hit), alerts and the OpenAPI document.
  */
-@SpringBootTest
+@SpringBootTest(properties = "skystream.api.live.enabled=false") // no Kafka broker in this test
 class ApiIntegrationTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();

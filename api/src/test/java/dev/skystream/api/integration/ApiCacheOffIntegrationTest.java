@@ -17,7 +17,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 /** With skystream.api.cache.enabled=false the cached endpoints never touch Redis. */
-@SpringBootTest(properties = "skystream.api.cache.enabled=false")
+@SpringBootTest(properties = {
+        "skystream.api.cache.enabled=false",
+        "skystream.api.live.enabled=false"}) // no Kafka broker in this test
 class ApiCacheOffIntegrationTest {
 
     @DynamicPropertySource

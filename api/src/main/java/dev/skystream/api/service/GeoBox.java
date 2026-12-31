@@ -25,11 +25,19 @@ public record GeoBox(double minLon, double minLat, double maxLon, double maxLat)
                 throw new InvalidRequestException("bbox value '" + parts[i].trim()
                         + "' is not a number");
             }
-            if (!Double.isFinite(v[i])) {
+        }
+        return of(v[0], v[1], v[2], v[3], maxSpanDeg);
+    }
+
+    /** The same checks for numbers that are already parsed (the WebSocket viewport message). */
+    public static GeoBox of(double minLon, double minLat, double maxLon, double maxLat,
+            double maxSpanDeg) {
+        for (double value : new double[] {minLon, minLat, maxLon, maxLat}) {
+            if (!Double.isFinite(value)) {
                 throw new InvalidRequestException("bbox values must be finite numbers");
             }
         }
-        GeoBox box = new GeoBox(v[0], v[1], v[2], v[3]);
+        GeoBox box = new GeoBox(minLon, minLat, maxLon, maxLat);
         box.check(maxSpanDeg);
         return box;
     }

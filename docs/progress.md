@@ -252,3 +252,18 @@
   mid-test falls back to the database, OpenAPI lists all six endpoints, alerts, board, live endpoints).
 - Not run locally (no Docker or Spring downloads in my sandbox): expect fix rounds after the first CI run.
 - Open: airports table still has no loader (boards need one for real data).
+- 6c verified: CI #20 green on the first run (Java job 2 min, Testcontainers tests included). Milestone 6 done.
+
+### Milestone 7 written: live updates over WebSocket (7a and 7b; CI result pending)
+- api/.../live/: LiveMap (merge + 1-degree grid), LiveClient (conflation, alert queue), LiveHub
+  (250 ms ticks), KafkaFeed (own consumer group per instance), LiveSocketHandler (/ws/live),
+  metrics skystream_api_live_*. api/tools/ws-watch.mjs shows the messages. ADR-010.
+- Tests: 28 new, all pass in Claude's workspace on Java 25 and Spring Boot 4.2.1 (with Gradle 8.14.9,
+  not the pinned 9.9.4), including one with a real Kafka broker, Tomcat and a WebSocket. The 11
+  Testcontainers tests could not run there (no Docker Hub): CI must show them.
+- Also run there: the packaged API with a real Redis 7 and ws-watch, including Redis stopped.
+- Added a 2 s Redis timeout (REDIS_TIMEOUT): the library default is 60 s, so a hanging Redis would
+  have blocked requests for a minute.
+- Next: Seher runs ws-watch against the live pipeline, reads ADR-010, then Milestone 8 (web page).
+- Open: views are limited to 10 by 10 degrees, so Milestone 8 needs a rule for zooming out further;
+  defaults to confirm: 100 waiting alerts, 10 s send limit, ping every 15 s.

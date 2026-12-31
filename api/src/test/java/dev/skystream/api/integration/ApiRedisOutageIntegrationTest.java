@@ -24,6 +24,7 @@ import org.testcontainers.containers.GenericContainer;
  * <p>This class has its own Redis so that freezing it cannot disturb the other tests.
  */
 @SpringBootTest(properties = {
+        "skystream.api.live.enabled=false", // no Kafka broker in this test
         "spring.data.redis.timeout=500ms",
         "spring.data.redis.connect-timeout=500ms",
         "skystream.api.cache.breaker-failures=3",
