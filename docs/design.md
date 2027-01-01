@@ -33,7 +33,7 @@ The November guide was re-checked on December 5, 2026. Five things changed, and 
 - No lost data when any single service restarts. Duplicates are allowed internally but never show up twice in the database or as two alerts.
 - Reads: the most common API reads come from Redis; target 90 percent or more of cacheable reads.
 - Accessibility: WCAG 2.1 AA for the web page.
-- Cost: runs inside the AWS Free plan credits; nothing left running by accident.
+- Cost: runs on one computer at no cost (was: inside the AWS Free plan credits; see ADR-012).
 - Operability: one command starts everything locally; every service reports health and metrics; no secrets in Git.
 
 **Back-of-the-envelope capacity estimate**
@@ -474,6 +474,8 @@ Coordinated omission: a load tester that waits for each slow response before sen
 
 ## Decision: deployment on AWS
 
+**Not built (2027-01-01).** To avoid a monthly bill, SkyStream runs on one computer instead; see ADR-012. The plan below is kept because it is still how it would be deployed.
+
 **Decision**
 
 - Region us-east-1.
@@ -602,5 +604,5 @@ Each becomes a short file in docs/adr with four parts: context, decision, altern
 - ADR-009 Java 25 and Spring Boot 4.2 with virtual threads and JdbcClient
 - ADR-010 WebSocket protocol, 250 ms conflated deltas and backpressure
 - ADR-011 Front-end rendering, data store and accessible table
-- ADR-012 One EC2 server behind CloudFront, Terraform, and GitHub OIDC deployment
+- ADR-012 No cloud deployment (replaces the planned EC2 server behind CloudFront)
 - ADR-013 How latency, throughput and cache results are measured

@@ -163,30 +163,6 @@ jobs:
       - name: Check the schema
         run: FULL=1 PSQL_CMD='psql -qAt -v ON_ERROR_STOP=1 -h localhost -U ci -d ci' ./db/check-schema.sh
 
-  terraform:
-    name: Terraform
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: infra/terraform
-    env:
-      TF_PLUGIN_CACHE_DIR: ${{ github.workspace }}/.terraform-plugin-cache
-    steps:
-      - uses: actions/checkout@v7
-      - uses: hashicorp/setup-terraform@v4
-        with:
-          terraform_version: "1.17.3"
-          terraform_wrapper: false
-      - run: mkdir -p "$TF_PLUGIN_CACHE_DIR"
-      - uses: actions/cache@v6
-        with:
-          path: .terraform-plugin-cache
-          key: terraform-plugins-${{ hashFiles('infra/terraform/**/*.tf') }}
-          restore-keys: terraform-plugins-
-      - run: terraform fmt -check -recursive
-      - run: terraform init -backend=false -input=false
-      - run: terraform validate
-
   compose:
     name: Compose file
     runs-on: ubuntu-latest

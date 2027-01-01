@@ -1,12 +1,28 @@
 COMPOSE = docker compose -f deploy/compose.yaml
 
-.PHONY: up down topics smoke logs migrate migrate-status schema-check explain-track pipeline api web
+.PHONY: setup start up down topics smoke logs migrate migrate-status schema-check explain-track pipeline api web
+
+# First time only: settings and the public airport data.
+OURAIRPORTS = https://davidmegginson.github.io/ourairports-data
+setup:
+	test -f .env || cp .env.example .env
+	mkdir -p data/ourairports data/recorded
+	curl -fsSL -o data/ourairports/airports.csv $(OURAIRPORTS)/airports.csv
+	curl -fsSL -o data/ourairports/runways.csv $(OURAIRPORTS)/runways.csv
+	@echo "Now put your OpenSky client ID and secret into .env, then: make start"
+
+# Everything except the web page, in containers (the API too).
+start:
+	cd api && gradle bootJar
+	$(COMPOSE) up -d --wait kafka redis timescaledb
+	./deploy/create-topics.sh
+	$(COMPOSE) --profile pipeline --profile api up -d --build
 
 up:
 	docker compose -f deploy/compose.yaml up -d
 
 down:
-	$(COMPOSE) down   # keeps volumes; use `docker compose ... down -v` yourself to wipe data
+	$(COMPOSE) --profile "*" down   # keeps volumes; use `docker compose ... down -v` yourself to wipe data
 
 topics:
 	./deploy/create-topics.sh

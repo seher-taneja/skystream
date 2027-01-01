@@ -311,3 +311,16 @@
   nothing for the CV.
 - Seen there: at 50x the state-cache fell behind first, and the detectors needed 294 MB (limit 256 MB).
 - Next, Seher: `python3 loadtest/run.py quick`, then `all`; commit loadtest/results/; give the numbers to Dad.
+
+- Milestone 9 DONE: measured on the Mac on 2026-12-31 (loadtest/results/20261231T2016-f5f21eb-all.md). Targets met:
+  p95 under 1 s and no lasting lag at 10x, nothing lost. Target missed: 78.5% of cacheable reads from Redis, not 90%.
+  At 20x the detectors reached 256 MB, stopped answering and were given their partitions again, which makes them
+  re-read 15 minutes and fall further behind. Probably memory; the logs were gone. run.py did not flag it, because
+  the container never restarted.
+
+### Milestone 10 skipped (Seher's side decided 2027-01-01, ADR-012): no AWS, because of the cost
+
+### Milestone 11 written: README.md, docs/architecture.md, `make setup` and `make start`
+- NOT tried: the three README commands on a fresh clone. Do that once, ideally on a friend's computer.
+- To do by hand: the 20-second demo (docs/images/demo.gif, then un-comment the line in README.md), VoiceOver, the 8
+  go-arounds, the verdicts in alerts-review.csv, rereading rapid_descent.py.
