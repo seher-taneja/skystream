@@ -8,9 +8,7 @@ emergency codes, rapid descents, go-arounds and holding patterns. A Java API pus
 95% of them within a second. The map has an equal for people who cannot use one: a sortable table and alerts
 that screen readers announce.
 
-<!-- After recording the demo (20 seconds), save it as docs/images/demo.gif and remove these comment marks:
-![SkyStream: aircraft moving over Texas, an alert, and the table](docs/images/demo.gif)
--->
+![SkyStream demo: aircraft around New York on a live map, choosing one from the table, and showing an alert on the map](docs/images/demo.gif)
 
 It runs on one computer with Docker Compose. It is not hosted online ([why](docs/adr/ADR-012-no-cloud-deployment.md)).
 
