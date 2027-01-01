@@ -1,0 +1,579 @@
+{
+ "environment": {
+  "started_utc": "2026-12-31T20:01:26Z",
+  "commit": "f5f21eb",
+  "uncommitted_changes": false,
+  "machine": "Apple M4",
+  "docker_cpus": 10,
+  "docker_memory_gb": 3.8,
+  "files": [
+   "positions-2026-12-30T19.jsonl.gz",
+   "positions-2026-12-30T20.jsonl.gz",
+   "positions-2026-12-30T21.jsonl.gz",
+   "positions-2026-12-30T22.jsonl.gz",
+   "positions-2026-12-30T23.jsonl.gz"
+  ]
+ },
+ "freshness": {
+  "watchers": 5,
+  "runs": [
+   {
+    "speed": 10,
+    "seconds": 40,
+    "replay": {
+     "polls": 9,
+     "delivered": 36966,
+     "dropped": 0,
+     "lost": 0,
+     "seconds": 38.9,
+     "max_late_s": 0.0
+    },
+    "reports_per_second": 950,
+    "server_delay_ms": {
+     "count": 12451,
+     "p50": 274.9,
+     "p95": 495.9,
+     "p99": 528.7
+    },
+    "arrival_ms": {
+     "p(99)": 530,
+     "max": 530,
+     "count": 10229,
+     "min": 170,
+     "med": 276,
+     "p(95)": 525
+    },
+    "browser_delay_ms": {
+     "count": 20,
+     "p50": 134.2,
+     "p95": 425.0,
+     "p99": 442.9
+    },
+    "max_lag": {
+     "db-writer": 3029,
+     "state-cache": 4290,
+     "detectors": 2123,
+     "api": 0
+    },
+    "drain_s": 2.2,
+    "keeps_up": true,
+    "restarted": [],
+    "connections_cut": 0,
+    "containers": {
+     "alert-writer": {
+      "cpu_avg_percent": 0.6,
+      "cpu_max_percent": 0.7,
+      "memory_max_mb": 31.3
+     },
+     "api": {
+      "cpu_avg_percent": 4.7,
+      "cpu_max_percent": 9.5,
+      "memory_max_mb": 367.2
+     },
+     "db-writer": {
+      "cpu_avg_percent": 1.0,
+      "cpu_max_percent": 4.0,
+      "memory_max_mb": 37.7
+     },
+     "detectors": {
+      "cpu_avg_percent": 1.3,
+      "cpu_max_percent": 5.3,
+      "memory_max_mb": 117.7
+     },
+     "kafka": {
+      "cpu_avg_percent": 13.3,
+      "cpu_max_percent": 69.3,
+      "memory_max_mb": 594.7
+     },
+     "redis": {
+      "cpu_avg_percent": 1.3,
+      "cpu_max_percent": 4.4,
+      "memory_max_mb": 23.5
+     },
+     "state-cache": {
+      "cpu_avg_percent": 1.3,
+      "cpu_max_percent": 5.1,
+      "memory_max_mb": 42.7
+     },
+     "timescaledb": {
+      "cpu_avg_percent": 0.6,
+      "cpu_max_percent": 2.2,
+      "memory_max_mb": 138.1
+     }
+    },
+    "lag_every_second": [
+     [
+      0.0,
+      {
+       "db-writer": 0,
+       "state-cache": 30,
+       "detectors": 30,
+       "api": 0
+      }
+     ],
+     [
+      1.0,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      2.1,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      3.1,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      4.1,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      5.2,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      6.2,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      7.2,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      8.3,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      9.3,
+      {
+       "db-writer": 2790,
+       "state-cache": 4290,
+       "detectors": 1290,
+       "api": 0
+      }
+     ],
+     [
+      10.4,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      11.4,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      12.4,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      13.5,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      14.5,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      15.5,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      16.6,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      17.6,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      18.6,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      19.7,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      20.7,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      21.8,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      22.8,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      23.8,
+      {
+       "db-writer": 3029,
+       "state-cache": 2371,
+       "detectors": 2123,
+       "api": 0
+      }
+     ],
+     [
+      24.9,
+      {
+       "db-writer": 173,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      25.9,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      27.0,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      28.0,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      29.0,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      30.1,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      31.1,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      32.1,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      33.1,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      34.2,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      35.2,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      36.2,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      37.3,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      38.3,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ],
+     [
+      39.3,
+      {
+       "db-writer": 1339,
+       "state-cache": 3591,
+       "detectors": 591,
+       "api": 0
+      }
+     ],
+     [
+      40.4,
+      {
+       "db-writer": 0,
+       "state-cache": 0,
+       "detectors": 0,
+       "api": 0
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ "cache": {
+  "speed": 10,
+  "seconds": 30,
+  "rate_per_second": 10,
+  "runs": {
+   "off": {
+    "track_ms": {
+     "count": 171,
+     "min": 0.864625,
+     "med": 3.235875,
+     "p(95)": 4.7538955,
+     "p(99)": 5.283591899999999,
+     "max": 7.06725
+    },
+    "board_ms": {
+     "count": 130,
+     "min": 10.1235,
+     "med": 24.528875,
+     "p(95)": 39.22829345,
+     "p(99)": 42.860805,
+     "max": 43.338
+    },
+    "arrival_ms": null,
+    "requests": 301,
+    "failed_requests": 0,
+    "dropped_iterations": 0,
+    "reports_received": 0,
+    "connections_cut": 0,
+    "cache_requests": {
+     "hit": 0,
+     "miss": 0,
+     "bypass": 301.0,
+     "error": 0
+    },
+    "hit_rate_percent": null
+   },
+   "on": {
+    "track_ms": {
+     "count": 180,
+     "min": 0.862,
+     "med": 3.948083,
+     "p(95)": 8.51020835,
+     "p(99)": 12.504224319999999,
+     "max": 20.28725
+    },
+    "board_ms": {
+     "med": 3.804834,
+     "p(95)": 34.777875,
+     "p(99)": 39.5625332,
+     "max": 40.039709,
+     "count": 121,
+     "min": 0.757708
+    },
+    "arrival_ms": null,
+    "requests": 301,
+    "failed_requests": 0,
+    "dropped_iterations": 0,
+    "reports_received": 0,
+    "connections_cut": 0,
+    "cache_requests": {
+     "hit": 179.0,
+     "miss": 122.0,
+     "bypass": 0,
+     "error": 0
+    },
+    "hit_rate_percent": 59.5
+   }
+  }
+ },
+ "resilience": {
+  "speed": 10,
+  "seconds": 150,
+  "killed": [
+   "db-writer",
+   "state-cache",
+   "detectors",
+   "alert-writer",
+   "api",
+   "redis",
+   "timescaledb",
+   "kafka"
+  ],
+  "down_s": 5,
+  "replay": {
+   "polls": 35,
+   "delivered": 123285,
+   "dropped": 0,
+   "lost": 0,
+   "seconds": 150.0,
+   "max_late_s": 8.35
+  },
+  "drain_s": 2.2,
+  "verify": {
+   "messages": 123285,
+   "invalid_messages": 0,
+   "positions": {
+    "expected": 122214,
+    "stored": 122214,
+    "missing": 0,
+    "unexpected": 0
+   },
+   "alerts": {
+    "expected": 10,
+    "stored": 10,
+    "missing": 0,
+    "unexpected": 0
+   },
+   "ok": true
+  }
+ }
+}
